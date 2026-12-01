@@ -25,6 +25,7 @@ const net = vi.hoisted(() => {
       get: (url: string, options?: { headers?: Record<string, string> }) => record(url, 'GET', undefined, options?.headers),
       post: (url: string, data?: unknown, options?: { headers?: Record<string, string> }) => record(url, 'POST', data, options?.headers),
       put: (url: string, data?: unknown, options?: { headers?: Record<string, string> }) => record(url, 'PUT', data, options?.headers),
+      patch: (url: string, data?: unknown, options?: { headers?: Record<string, string> }) => record(url, 'PATCH', data, options?.headers),
       delete: (url: string, options?: { headers?: Record<string, string> }) => record(url, 'DELETE', undefined, options?.headers),
     },
     serve: (fn: (sent: Sent) => unknown) => { respond = fn },
@@ -176,6 +177,22 @@ describe('platform admin: API keys', () => {
     await wrapper.find('.copy-btn').trigger('click')
     await flushPromises()
     expect(sent()).toHaveLength(1)
+  })
+
+  it('extends a key expiration via quick preset and reloads keys', async () => {
+    const wrapper = await open(CompanyAccess)
+    await pickCompany(wrapper)
+    net.seen.length = 0
+    await wrapper.find('button[title="Extend expiration"]').trigger('click')
+    expect(wrapper.text()).toContain('Extend API Key Expiration')
+    await button(wrapper, '+90 days').trigger('click')
+    await flushPromises()
+    expect(net.seen[0]).toEqual({
+      method: 'PATCH',
+      url: '/api/companies/5/api-keys/8/expiration',
+      body: { extend_days: 90 },
+    })
+    expect(sent()).toContain('GET /api/companies/5/api-keys')
   })
 
   it('sends nothing when the admin is signed out, and says so', async () => {

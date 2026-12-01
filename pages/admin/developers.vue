@@ -81,11 +81,21 @@
                 <td><span :class="`tier-badge tier-${key.rate_limit_tier}`">{{ key.rate_limit_tier }}</span></td>
                 <td class="muted">{{ key.last_used_at ? timeAgo(key.last_used_at) : 'Never' }}</td>
                 <td class="muted">{{ key.expires_at ? formatDate(key.expires_at) : '—' }}</td>
-                <td><span :class="key.is_active ? 'status-active' : 'status-inactive'">{{ key.is_active ? 'Active' : 'Revoked' }}</span></td>
                 <td>
-                  <button v-if="key.is_active" @click="revokeKey(key)" class="btn-icon danger" title="Revoke">
-                    <Icon name="Trash2" size="14" />
-                  </button>
+                  <span v-if="!key.is_active" class="status-inactive">Revoked</span>
+                  <span v-else-if="isExpired(key.expires_at)" class="status-expired">Expired</span>
+                  <span v-else class="status-active">Active</span>
+                </td>
+                <td>
+                  <div class="row-actions">
+                    <button v-if="key.is_active" @click="openExtendModal(key, 'company')" :class="['btn-extend', { 'is-expired': isExpired(key.expires_at) }]" title="Extend expiration">
+                      <Icon name="Calendar" size="13" />
+                      Extend Expiry
+                    </button>
+                    <button v-if="key.is_active" @click="revokeKey(key)" class="btn-icon danger" title="Revoke">
+                      <Icon name="Trash2" size="14" />
+                    </button>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -125,11 +135,21 @@
                 <td><span :class="`tier-badge tier-${key.rate_limit_tier}`">{{ key.rate_limit_tier }}</span></td>
                 <td class="muted">{{ key.last_used_at ? timeAgo(key.last_used_at) : 'Never' }}</td>
                 <td class="muted">{{ key.expires_at ? formatDate(key.expires_at) : '—' }}</td>
-                <td><span :class="key.is_active ? 'status-active' : 'status-inactive'">{{ key.is_active ? 'Active' : 'Revoked' }}</span></td>
                 <td>
-                  <button v-if="key.is_active" @click="revokePlatformKey(key)" class="btn-icon danger" title="Revoke">
-                    <Icon name="Trash2" size="14" />
-                  </button>
+                  <span v-if="!key.is_active" class="status-inactive">Revoked</span>
+                  <span v-else-if="isExpired(key.expires_at)" class="status-expired">Expired</span>
+                  <span v-else class="status-active">Active</span>
+                </td>
+                <td>
+                  <div class="row-actions">
+                    <button v-if="key.is_active" @click="openExtendModal(key, 'platform')" :class="['btn-extend', { 'is-expired': isExpired(key.expires_at) }]" title="Extend expiration">
+                      <Icon name="Calendar" size="13" />
+                      Extend Expiry
+                    </button>
+                    <button v-if="key.is_active" @click="revokePlatformKey(key)" class="btn-icon danger" title="Revoke">
+                      <Icon name="Trash2" size="14" />
+                    </button>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -290,6 +310,44 @@
       </div>
     </div>
 
+    <!-- Extend Expiration Modal -->
+    <div v-if="extendTarget" class="modal-overlay" @click.self="extendTarget = null">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>Extend API Key Expiration</h3>
+          <button @click="extendTarget = null" class="modal-close"><Icon name="X" size="18" /></button>
+        </div>
+        <div class="modal-body">
+          <p class="extend-meta">
+            Key: <strong>{{ extendTarget.key.key_name }}</strong>
+            <br />
+            Current expiration: <strong>{{ extendTarget.key.expires_at ? formatDate(extendTarget.key.expires_at) : 'Never' }}</strong>
+          </p>
+          <div class="form-group">
+            <label>Quick Extend</label>
+            <div class="preset-row">
+              <button type="button" class="btn-secondary btn-sm" :disabled="extendLoading" @click="applyExtendPreset(30)">+30 days</button>
+              <button type="button" class="btn-secondary btn-sm" :disabled="extendLoading" @click="applyExtendPreset(90)">+90 days</button>
+              <button type="button" class="btn-secondary btn-sm" :disabled="extendLoading" @click="applyExtendPreset(365)">+1 year</button>
+              <button type="button" class="btn-secondary btn-sm" :disabled="extendLoading" @click="clearExpiration">Never expires</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Or pick a specific date</label>
+            <input v-model="extendDate" type="date" :min="minFutureDate" class="form-control" />
+          </div>
+          <p v-if="extendError" class="error-msg">{{ extendError }}</p>
+        </div>
+        <div class="modal-footer">
+          <button @click="extendTarget = null" class="btn-secondary">Cancel</button>
+          <button @click="submitExtendDate" class="btn-primary" :disabled="extendLoading || !extendDate">
+            <Icon v-if="extendLoading" name="Loader2" size="15" class="animate-spin" />
+            {{ extendLoading ? 'Saving…' : 'Save Date' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- Toast -->
     <div v-if="toast" :class="`message-toast ${toast.type === 'error' ? 'message-error' : ''}`">
       <Icon :name="toast.type === 'error' ? 'AlertCircle' : 'CheckCircle'" size="15" />{{ toast.text }}
@@ -405,6 +463,52 @@ const doRevokePlatformKey = async (key: ApiKey) => {
 }
 
 onMounted(loadPlatformKeys)
+
+const isExpired = (expiresAt: string | null | undefined) => {
+  if (!expiresAt) return false
+  return new Date(expiresAt).getTime() <= Date.now()
+}
+
+// Extend expiration modal
+const extendTarget = ref<{ key: ApiKey; scope: 'company' | 'platform' } | null>(null)
+const extendDate = ref('')
+const extendLoading = ref(false)
+const extendError = ref('')
+const minFutureDate = computed(() => new Date(Date.now() + 86400000).toISOString().slice(0, 10))
+
+const openExtendModal = (key: ApiKey, scope: 'company' | 'platform') => {
+  extendTarget.value = { key, scope }
+  extendDate.value = ''
+  extendError.value = ''
+}
+
+const runExtend = async (payload: { expires_at?: string | null; extend_days?: number }) => {
+  if (!extendTarget.value) return
+  extendLoading.value = true
+  extendError.value = ''
+  try {
+    if (extendTarget.value.scope === 'platform') {
+      await svc.extendPlatformKey(extendTarget.value.key.id, payload)
+      await loadPlatformKeys()
+    } else if (selectedCompany.value) {
+      await svc.extendKey(selectedCompany.value.id, extendTarget.value.key.id, payload)
+      await loadKeys(selectedCompany.value.id)
+    }
+    showToast(`Expiration updated for ${extendTarget.value.key.key_name}`)
+    extendTarget.value = null
+  } catch (e: any) {
+    extendError.value = e?.message || 'Failed to update expiration'
+  } finally {
+    extendLoading.value = false
+  }
+}
+
+const applyExtendPreset = (days: number) => runExtend({ extend_days: days })
+const clearExpiration = () => runExtend({ expires_at: null })
+const submitExtendDate = () => {
+  if (!extendDate.value) return
+  return runExtend({ expires_at: `${extendDate.value}T23:59:59.999Z` })
+}
 
 // Create key modal
 const showKeyModal = ref(false)
@@ -845,6 +949,15 @@ code { background: #f3f4f6; padding: 0.1rem 0.35rem; border-radius: 4px; font-si
 .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn-secondary { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.575rem 1.1rem; background: white; color: #374151; border: 1px solid #d1d5db; border-radius: 7px; font-weight: 600; font-size: 0.875rem; cursor: pointer; }
 .btn-secondary:hover { background: #f9fafb; }
+.btn-sm { padding: 0.375rem 0.7rem; font-size: 0.78rem; }
+.row-actions { display: inline-flex; align-items: center; gap: 0.45rem; }
+.btn-extend { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.32rem 0.65rem; border-radius: 6px; border: 1px solid #c7d2fe; background: #eef2ff; color: #4338ca; font-size: 0.76rem; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background 0.15s, border-color 0.15s; }
+.btn-extend:hover { background: #e0e7ff; border-color: #818cf8; }
+.btn-extend.is-expired { border-color: #fcd34d; background: #fef3c7; color: #92400e; }
+.btn-extend.is-expired:hover { background: #fde68a; border-color: #f59e0b; }
+.status-expired { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: #fef3c7; color: #92400e; }
+.preset-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.extend-meta { font-size: 0.875rem; color: #374151; margin: 0; line-height: 1.5; }
 
 /* Toast */
 .message-toast { position: fixed; bottom: 1.5rem; right: 1.5rem; display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1rem; background: #10b981; color: white; border-radius: 7px; box-shadow: 0 4px 12px rgba(0,0,0,0.12); z-index: 300; animation: slideIn 0.2s ease; font-size: 0.875rem; font-weight: 500; }

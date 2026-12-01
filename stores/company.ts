@@ -12,6 +12,7 @@
 import { defineStore } from 'pinia';
 import { createCompanyAuthService } from '~/services/companyAuth/companyAuthService';
 import type { CompanyUserProfile, Company } from '~/services/types';
+import { clearTillDrafts } from '~/utils/till';
 
 // ---------------------------------------------------------------------------
 // Local domain types
@@ -447,6 +448,10 @@ export const useCompanyStore = defineStore('company', {
     },
 
     clearAuthState(): void {
+      if (typeof window !== 'undefined') {
+        // Remove editable customer/payment drafts; retain only unresolved checkout journals.
+        try { clearTillDrafts(localStorage); } catch (error) { console.warn('Unable to clear Till drafts', error); }
+      }
       this.user = null;
       this.company = null;
       this.companyAuthToken = null;

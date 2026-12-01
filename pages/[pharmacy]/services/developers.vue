@@ -48,14 +48,19 @@
               <td class="muted">{{ key.last_used_at ? timeAgo(key.last_used_at) : 'Never' }}</td>
               <td class="muted">{{ key.expires_at ? formatDate(key.expires_at) : 'Never' }}</td>
               <td>
-                <span :class="key.is_active ? 'status-active' : 'status-inactive'">
-                  {{ key.is_active ? 'Active' : 'Revoked' }}
-                </span>
+                <span v-if="!key.is_active" class="status-inactive">Revoked</span>
+                <span v-else-if="isExpired(key.expires_at)" class="status-expired">Expired</span>
+                <span v-else class="status-active">Active</span>
               </td>
               <td>
-                <button v-if="key.is_active" @click="confirmRevoke(key)" class="btn-icon danger" title="Revoke">
-                  ✕
-                </button>
+                <div class="row-actions">
+                  <button v-if="key.is_active" @click="openExtendModal(key)" :class="['btn-extend', { 'is-expired': isExpired(key.expires_at) }]" title="Extend expiration">
+                    Extend Expiry
+                  </button>
+                  <button v-if="key.is_active" @click="confirmRevoke(key)" class="btn-icon danger" title="Revoke">
+                    ✕
+                  </button>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -184,6 +189,42 @@
       </div>
     </div>
 
+    <!-- Extend Expiration Modal -->
+    <div v-if="extendTarget" class="modal-overlay" @click.self="extendTarget = null">
+      <div class="modal-box">
+        <div class="modal-header">
+          <h3>Extend API Key Expiration</h3>
+          <button @click="extendTarget = null" class="modal-close">✕</button>
+        </div>
+        <div class="modal-body">
+          <p class="extend-meta">
+            Key: <strong>{{ extendTarget.key_name }}</strong><br />
+            Current expiration: <strong>{{ extendTarget.expires_at ? formatDate(extendTarget.expires_at) : 'Never' }}</strong>
+          </p>
+          <div class="form-group">
+            <label>Quick Extend</label>
+            <div class="preset-row">
+              <button type="button" class="btn-secondary btn-sm" :disabled="extendLoading" @click="applyExtendPreset(30)">+30 days</button>
+              <button type="button" class="btn-secondary btn-sm" :disabled="extendLoading" @click="applyExtendPreset(90)">+90 days</button>
+              <button type="button" class="btn-secondary btn-sm" :disabled="extendLoading" @click="applyExtendPreset(365)">+1 year</button>
+              <button type="button" class="btn-secondary btn-sm" :disabled="extendLoading" @click="clearExpiration">Never expires</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Or pick a specific date</label>
+            <input v-model="extendDate" type="date" :min="minFutureDate" class="form-control" />
+          </div>
+          <p v-if="extendError" class="error-msg">{{ extendError }}</p>
+        </div>
+        <div class="modal-footer">
+          <button @click="extendTarget = null" class="btn-secondary">Cancel</button>
+          <button @click="submitExtendDate" class="btn-primary" :disabled="extendLoading || !extendDate">
+            {{ extendLoading ? 'Saving…' : 'Save Date' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- Toast -->
     <div v-if="toast" :class="['message-toast', { 'message-error': toast.type === 'error' }]">
       {{ toast.text }}
@@ -283,6 +324,47 @@ const copyKey = async () => {
 // Revoke modal
 const revokeTarget = ref(null)
 const revokeLoading = ref(false)
+
+// Extend expiration modal
+const extendTarget = ref(null)
+const extendDate = ref('')
+const extendLoading = ref(false)
+const extendError = ref('')
+const minFutureDate = computed(() => new Date(Date.now() + 86400000).toISOString().slice(0, 10))
+
+const isExpired = (expiresAt) => {
+  if (!expiresAt) return false
+  return new Date(expiresAt).getTime() <= Date.now()
+}
+
+const openExtendModal = (key) => {
+  extendTarget.value = key
+  extendDate.value = ''
+  extendError.value = ''
+}
+
+const runExtend = async (payload) => {
+  if (!extendTarget.value) return
+  extendLoading.value = true
+  extendError.value = ''
+  try {
+    await svc.extendKey(extendTarget.value.id, payload)
+    showToast(`Expiration updated for ${extendTarget.value.key_name}`, 'success')
+    extendTarget.value = null
+    await loadKeys()
+  } catch (err) {
+    extendError.value = err?.message || 'Failed to update expiration'
+  } finally {
+    extendLoading.value = false
+  }
+}
+
+const applyExtendPreset = (days) => runExtend({ extend_days: days })
+const clearExpiration = () => runExtend({ expires_at: null })
+const submitExtendDate = () => {
+  if (!extendDate.value) return
+  return runExtend({ expires_at: `${extendDate.value}T23:59:59.999Z` })
+}
 
 const confirmRevoke = (key) => {
   revokeTarget.value = key
@@ -783,4 +865,13 @@ code {
 }
 
 .message-error { background: #dc2626; }
+.row-actions { display: inline-flex; align-items: center; gap: 6px; }
+.btn-extend { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 6px; border: 1px solid #c7d2fe; background: #eef2ff; color: #4338ca; font-size: 0.78rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.btn-extend:hover { background: #e0e7ff; border-color: #818cf8; }
+.btn-extend.is-expired { border-color: #fcd34d; background: #fef3c7; color: #92400e; }
+.btn-extend.is-expired:hover { background: #fde68a; border-color: #f59e0b; }
+.btn-sm { padding: 4px 10px; font-size: 0.78rem; }
+.status-expired { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; background: #fef3c7; color: #92400e; }
+.preset-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.extend-meta { font-size: 0.875rem; color: #374151; margin: 0 0 12px; line-height: 1.5; }
 </style>

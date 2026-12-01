@@ -198,7 +198,7 @@ const userRole = computed(() => {
   return role.charAt(0).toUpperCase() + role.slice(1)
 })
 const normalizedRole = computed(() =>
-  String(companyStore.userRole || 'user')
+  String(companyStore.userRole || '')
     .trim()
     .toLowerCase()
     .replace(/\s+/g, '_')
@@ -229,6 +229,11 @@ const allNavigationSections = computed(() => [
   {
     title: 'Orders & Deliveries',
     items: [
+      {
+        path: servicePath('till'),
+        label: 'Cloud Till',
+        icon: BanknotesIcon,
+      },
       {
         path: servicePath('orders'),
         label: 'Order Requests',
@@ -773,16 +778,29 @@ watch(() => route.path, refreshHoursStatus)
   background: #451a03;
 }
 
-@media (max-width: 640px) {
+/* Where the floating menu button shows, the nudge becomes one slim row beside it and
+   takes over the space the page would otherwise leave empty to clear the button. */
+@media (max-width: 1024px) {
   .hours-nudge {
-    flex-wrap: wrap;
-    padding: 0.75rem 1rem;
+    min-height: 4.75rem;
+    padding: 0.5rem 1rem 0.5rem 4.5rem;
+    gap: 0.625rem;
   }
-  .hours-nudge-text {
-    flex-basis: 100%;
+  .hours-nudge + .page-content {
+    padding-top: 1rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .hours-nudge-icon,
+  .hours-nudge-body {
+    display: none;
   }
   .hours-nudge-cta {
-    margin-left: auto;
+    padding: 0.4rem 0.75rem;
+  }
+  .hours-nudge + .page-content {
+    padding-top: 0.75rem;
   }
 }
 
