@@ -43,6 +43,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
   transition: visibility 0s linear 0.34s;
   --lg-fill: #54205f;
   color: #172033;
+  color-scheme: only light;
 }
 .till-sheet-layer.is-open { pointer-events: auto; visibility: visible; transition-delay: 0s; }
 .till-sheet-scrim { position: absolute; inset: 0; background: rgba(30, 10, 40, 0.32); opacity: 0; transition: opacity 0.25s ease; }

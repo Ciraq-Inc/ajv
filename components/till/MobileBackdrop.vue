@@ -15,10 +15,13 @@ const svg =
   blobs.map(([x, y, r, fill]) => `<circle cx='${x}' cy='${y}' r='${r}' fill='${fill}'/>`).join('') +
   `</g></svg>`
 const src = `data:image/svg+xml,${encodeURIComponent(svg)}`
+// Glass draws a bent copy of this image through an SVG filter. Android Chrome renders that copy as black, which turned
+// every bar and button dark grey (60% white over black). There the glass is left as a plain light tint over the page.
+const bendsBackdrop = typeof navigator === 'undefined' || !/Android/i.test(navigator.userAgent)
 </script>
 
 <template>
-  <img class="till-backdrop" data-glisse-backdrop="" :src="src" alt="" aria-hidden="true" />
+  <img class="till-backdrop" :data-glisse-backdrop="bendsBackdrop ? '' : undefined" :src="src" alt="" aria-hidden="true" />
 </template>
 
 <style scoped>
