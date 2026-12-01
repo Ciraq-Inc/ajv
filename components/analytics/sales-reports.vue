@@ -117,7 +117,7 @@
           >
             <svg v-if="exportingRaw" class="animate-spin w-4 h-4 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
             <ArrowDownTrayIcon v-else class="w-4 h-4" aria-hidden="true" />
-            {{ exportingRaw ? 'Exporting…' : 'Raw Data' }}
+            {{ exportingRaw ? 'Exporting…' : (selectedCompanyIds.length > 0 ? `Raw Data (${selectedCompanyIds.length})` : 'Raw Data') }}
           </button>
           <button
             @click="refreshData"
@@ -274,9 +274,15 @@
     <!-- Real Company Breakdown Table -->
     <div class="bg-white rounded-xl border border-gray-100 overflow-hidden mb-6" v-else-if="summaryByCompany && summaryByCompany.length > 0">
       <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center">
-        <div>
-          <h3 class="text-sm font-semibold text-gray-900">Company Breakdown</h3>
-          <span class="text-xs text-gray-500">Total: <span class="font-semibold">{{ summaryByCompany.length }}</span> companies</span>
+        <div class="flex items-center gap-3">
+          <div>
+            <h3 class="text-sm font-semibold text-gray-900">Company Breakdown</h3>
+            <span class="text-xs text-gray-500">Total: <span class="font-semibold">{{ summaryByCompany.length }}</span> companies</span>
+          </div>
+          <div v-if="selectedCompanyIds.length > 0" class="flex items-center gap-2 bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-lg text-xs font-medium">
+            <span>{{ selectedCompanyIds.length }} selected</span>
+            <button @click="selectedCompanyIds = []" class="text-indigo-500 hover:text-indigo-800 underline">Clear</button>
+          </div>
         </div>
         <!-- <button
           @click="showSalesItemsModal = true"
@@ -294,6 +300,15 @@
         <table class="w-full">
           <thead class="bg-gray-50 border-b border-gray-100">
             <tr>
+              <th class="px-4 py-3 text-left w-10">
+                <input
+                  type="checkbox"
+                  :checked="allCompaniesSelected"
+                  @change="toggleSelectAllCompanies"
+                  aria-label="Select all pharmacies"
+                  class="w-4 h-4 text-indigo-600 rounded focus:ring-2 focus:ring-indigo-500"
+                />
+              </th>
               <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">#</th>
               <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Company</th>
               <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Company ID</th>
@@ -308,6 +323,16 @@
           </thead>
           <tbody class="divide-y divide-gray-100">
             <tr v-for="(company, index) in summaryByCompany" :key="company.company_id" class="hover:bg-gray-50 cursor-pointer transition-colors" @click="viewCompanyDetails(company)">
+              <td class="px-4 py-3" @click.stop>
+                <input
+                  type="checkbox"
+                  :data-company-id="company.company_id"
+                  :checked="selectedCompanyIds.includes(company.company_id)"
+                  @change="toggleCompanySelection(company.company_id)"
+                  :aria-label="`Select ${company.company_name}`"
+                  class="w-4 h-4 text-indigo-600 rounded focus:ring-2 focus:ring-indigo-500"
+                />
+              </td>
               <td class="px-4 py-3 text-xs text-gray-400 tabular-nums">{{ index + 1 }}</td>
               <td class="px-4 py-3 text-sm font-medium text-gray-900">{{ company.company_name }}</td>
               <td class="px-4 py-3 text-sm text-gray-700">{{ company.company_id || "" }}</td>
@@ -395,7 +420,12 @@
     <div v-if="showColumnSelector" class="fixed inset-0 bg-gray-900/50 backdrop-blur-sm overflow-y-auto z-50 flex items-start justify-center pt-16" @click="showColumnSelector = false">
       <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl mx-4 p-6 mb-8" @click.stop>
         <div class="flex justify-between items-center mb-5">
-          <h3 class="text-base font-semibold text-gray-900">Select Columns to Export</h3>
+          <div>
+            <h3 class="text-base font-semibold text-gray-900">Select Columns to Export</h3>
+            <p class="text-xs text-gray-500 mt-0.5">
+              {{ selectedCompanyIds.length > 0 ? `Scope: ${selectedCompanyIds.length} selected pharmacy(ies)` : 'Scope: All pharmacies' }}
+            </p>
+          </div>
           <button @click="showColumnSelector = false" class="p-2 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors" aria-label="Close modal">
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
           </button>
@@ -1035,6 +1065,7 @@ const loadingCompanyDetails = ref<boolean>(false)
 const exportingRaw = ref<boolean>(false)
 const exportingSummary = ref<boolean>(false)
 const dateRangeError = ref<string | null>(null)
+const selectedCompanyIds = ref<Array<number | string>>([])
 const showColumnSelector = ref<boolean>(false)
 const availableColumns = ref<ColumnOption[]>([
   { key: 'id', label: 'ID', selected: true },
@@ -1209,6 +1240,7 @@ const fetchData = async (forceRefresh = false): Promise<void> => {
 
   loading.value = true
   error.value = null
+  selectedCompanyIds.value = []
   startElapsedTimer()
 
   try {
@@ -1332,6 +1364,28 @@ const exportToCSV = async (): Promise<void> => {
   }
 }
 
+const allCompaniesSelected = computed(() =>
+  summaryByCompany.value.length > 0 &&
+  summaryByCompany.value.every(c => selectedCompanyIds.value.includes(c.company_id))
+)
+
+const toggleCompanySelection = (companyId: number | string): void => {
+  const idx = selectedCompanyIds.value.indexOf(companyId)
+  if (idx === -1) {
+    selectedCompanyIds.value.push(companyId)
+  } else {
+    selectedCompanyIds.value.splice(idx, 1)
+  }
+}
+
+const toggleSelectAllCompanies = (): void => {
+  if (allCompaniesSelected.value) {
+    selectedCompanyIds.value = []
+  } else {
+    selectedCompanyIds.value = summaryByCompany.value.map(c => c.company_id)
+  }
+}
+
 const exportRawDataCSV = async (): Promise<void> => {
   try {
     // Validate date range first
@@ -1349,6 +1403,9 @@ const exportRawDataCSV = async (): Promise<void> => {
 
     // Add selected columns to params
     const selectedColumnKeys = selectedColumns.map(col => col.key).join(',')
+    const companyIdsParam = selectedCompanyIds.value.length > 0
+      ? selectedCompanyIds.value.join(',')
+      : undefined
 
     showColumnSelector.value = false
     exportingRaw.value = true
@@ -1357,6 +1414,7 @@ const exportRawDataCSV = async (): Promise<void> => {
       endDate: filters.value.end_date,
       dateField: filters.value.date_field,
       columns: selectedColumnKeys,
+      companyIds: companyIdsParam,
     })
 
     if (!blob || blob.size === 0) {
@@ -1370,6 +1428,9 @@ const exportRawDataCSV = async (): Promise<void> => {
 
     // Create filename with date range if applicable
     let filename = 'raw-sales-items'
+    if (selectedCompanyIds.value.length > 0) {
+      filename += `_${selectedCompanyIds.value.length}-pharmacies`
+    }
     if (filters.value.start_date || filters.value.end_date) {
       const startDate = filters.value.start_date || 'start'
       const endDate = filters.value.end_date || 'end'

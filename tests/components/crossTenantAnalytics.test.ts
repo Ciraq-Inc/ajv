@@ -20,11 +20,12 @@ const net = vi.hoisted(() => {
     if (out instanceof Error) throw out
     return out
   }
-  return { seen, call, serve: (fn: (url: string) => unknown) => { respond = fn } }
+  const getBlob = vi.fn(async () => new Blob(['a,b']))
+  return { seen, call, getBlob, serve: (fn: (url: string) => unknown) => { respond = fn } }
 })
 
 const admin = vi.hoisted(() => ({ token: 'admin-token' as string | null, logout: vi.fn() }))
-vi.stubGlobal('useApi', () => ({ request: net.call, get: net.call, getBlob: vi.fn(async () => new Blob(['a,b'])) }))
+vi.stubGlobal('useApi', () => ({ request: net.call, get: net.call, getBlob: net.getBlob }))
 vi.mock('~/stores/admin', () => ({
   useAdminStore: () => ({
     get token() { return admin.token },
@@ -175,6 +176,41 @@ describe('sales reports', () => {
     await flushPromises()
     expect(window.URL.createObjectURL).toHaveBeenCalled()
     expect(textSpy).not.toHaveBeenCalled()
+  })
+
+  it('scopes raw CSV export to selected pharmacies when checkboxes are ticked', async () => {
+    net.serve((url) =>
+      url.includes('/dataview')
+        ? {
+            success: true,
+            data: [
+              { company_id: 10, company_name: 'Alpha Pharmacy', total_value: '100' },
+              { company_id: 20, company_name: 'Beta Pharmacy', total_value: '200' },
+            ],
+          }
+        : { success: true, data: [], total_companies: 2 }
+    )
+    const wrapper = await open(SalesReports)
+    await button(wrapper, 'Search').trigger('click')
+    await flushPromises()
+
+    const checkbox = wrapper.find('input[type="checkbox"][data-company-id="10"]')
+    expect(checkbox.exists()).toBe(true)
+    await checkbox.setValue(true)
+
+    await button(wrapper, 'Raw Data').trigger('click')
+    await button(wrapper, 'Export Selected Columns').trigger('click')
+    await flushPromises()
+
+    expect(net.getBlob).toHaveBeenCalledWith(
+      '/api/reports/cross-tenant/raw-sales-items/export',
+      expect.objectContaining({
+        params: expect.objectContaining({
+          format: 'csv',
+          company_ids: '10',
+        }),
+      })
+    )
   })
 
 })
