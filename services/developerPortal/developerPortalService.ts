@@ -22,6 +22,11 @@ export interface CreateApiKeyPayload {
   description?: string | null
 }
 
+export interface ExtendApiKeyPayload {
+  expires_at?: string | null
+  extend_days?: number
+}
+
 export interface UsageSummaryRow {
   endpoint: string
   method: string
@@ -51,12 +56,20 @@ export const createDeveloperPortalService = (api: ApiInstance) => ({
     return api.delete(`/api/companies/${companyId}/api-keys/${keyId}`)
   },
 
+  extendKey(companyId: number | string, keyId: number | string, payload: ExtendApiKeyPayload) {
+    return api.patch<ApiKey>(`/api/companies/${companyId}/api-keys/${keyId}/expiration`, payload)
+  },
+
   listPlatformKeys() {
     return api.get<ApiKey[]>('/api/admin/api-keys')
   },
 
   revokePlatformKey(keyId: number | string) {
     return api.delete(`/api/admin/api-keys/${keyId}`)
+  },
+
+  extendPlatformKey(keyId: number | string, payload: ExtendApiKeyPayload) {
+    return api.patch<ApiKey>(`/api/admin/api-keys/${keyId}/expiration`, payload)
   },
 
   getUsage(companyId: number | string, params: { days?: number; api_key_id?: number | string } = {}) {
