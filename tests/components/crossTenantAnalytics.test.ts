@@ -167,6 +167,16 @@ describe('sales reports', () => {
     expect(wrapper.text()).toContain('Esi Pharmacy')
   })
 
+  it('downloads raw CSV without decoding the full blob into text in memory', async () => {
+    const textSpy = vi.spyOn(Blob.prototype, 'text')
+    const wrapper = await open(SalesReports)
+    await button(wrapper, 'Raw Data').trigger('click')
+    await button(wrapper, 'Export Selected Columns').trigger('click')
+    await flushPromises()
+    expect(window.URL.createObjectURL).toHaveBeenCalled()
+    expect(textSpy).not.toHaveBeenCalled()
+  })
+
 })
 
 describe('inventory analytics', () => {

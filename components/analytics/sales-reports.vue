@@ -1359,10 +1359,7 @@ const exportRawDataCSV = async (): Promise<void> => {
       columns: selectedColumnKeys,
     })
 
-    // Read the blob text to count records (preserves legacy "X records exported" alert)
-    const csvContent = await blob.text()
-    const lines = csvContent.trim().split('\n')
-    if (lines.length <= 1) {
+    if (!blob || blob.size === 0) {
       alert('No data available for the selected date range')
       return
     }
@@ -1387,10 +1384,6 @@ const exportRawDataCSV = async (): Promise<void> => {
     link.click()
     document.body.removeChild(link)
     window.URL.revokeObjectURL(url)
-
-    // Show success message
-    const recordCount = lines.length - 1 // Subtract header row
-    alert(`Successfully exported ${recordCount.toLocaleString()} records`)
   } catch (err) {
     console.error('Raw data export error:', err)
     alert('Raw data export failed. Please try again.')
