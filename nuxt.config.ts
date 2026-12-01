@@ -4,7 +4,7 @@ export default defineNuxtConfig({
   // glisse-vue (Liquid Glass UI) ships Vue/TS source and is used only by the Cloud Till page on mobile.
   build: { transpile: ['glisse-vue'] },
   vite: {
-    // One copy of Vue: glisse-vue is linked from outside this repo and must not bring its own.
+    // One copy of Vue: glisse-vue (packages/glisse-vue) is linked into node_modules and must not bring its own.
     resolve: { dedupe: ['vue'] },
     warmupEntry: false,
     plugins: [
