@@ -48,6 +48,7 @@ export interface SalesItemsParams extends DateRangeParams {
 
 export interface SalesItemsRawParams extends SalesItemsParams {
   columns?: string;
+  companyIds?: string;
 }
 
 export interface CompanySalesItemsParams extends SalesItemsParams {
@@ -229,7 +230,7 @@ export const createReportsExportService = (api: ApiInstance) => ({
    * a CSV string of column keys via the `columns` param).
    * GET /api/reports/cross-tenant/raw-sales-items/export
    */
-  exportSalesItemsRawCsv({ startDate, endDate, dateField, columns }: SalesItemsRawParams = {}): Promise<Blob> {
+  exportSalesItemsRawCsv({ startDate, endDate, dateField, columns, companyIds }: SalesItemsRawParams = {}): Promise<Blob> {
     return api.getBlob('/api/reports/cross-tenant/raw-sales-items/export', {
       params: stripEmpty({
         format: 'csv',
@@ -237,6 +238,7 @@ export const createReportsExportService = (api: ApiInstance) => ({
         end_date: endDate,
         date_field: dateField,
         columns,
+        company_ids: companyIds,
       }),
     });
   },
