@@ -27,6 +27,14 @@ describe('serviceSlugOf', () => {
 })
 
 describe('canOpenServicePage', () => {
+  it.each(['cashier', 'assistant', 'user', 'pharmacist', 'manager', 'owner', 'company', 'admin', 'super_admin'])('allows known staff %s to use Till', (role) => {
+    expect(canOpenServicePage(role, 'till')).toBe(true)
+  })
+
+  it.each(['third_party_poster', 'mystery', '', undefined, null])('denies Till to %s', (role) => {
+    expect(canOpenServicePage(role, 'till')).toBe(false)
+  })
+
   it.each(['riders', 'user-access', 'store-hours', 'store-settings', 'developers'])('%s needs a manager', (slug) => {
     expect(canOpenServicePage('cashier', slug)).toBe(false)
     expect(canOpenServicePage('pharmacist', slug)).toBe(false)
