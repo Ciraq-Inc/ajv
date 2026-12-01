@@ -157,10 +157,16 @@
                   <label class="search-input-wrap">
                     <span class="sr-only">Find local customer</span>
                     <input
-                      v-model="customerQuery"
+                      :value="customerQuery"
                       type="search"
+                      inputmode="search"
+                      enterkeyhint="search"
                       placeholder="Type 2+ chars (name or phone)…"
                       autocomplete="off"
+                      autocapitalize="off"
+                      autocorrect="off"
+                      spellcheck="false"
+                      @input="onCustomerQueryInput"
                     />
                   </label>
                   <span v-if="customerLoading" class="muted">Searching…</span>
@@ -222,10 +228,16 @@
                   <span class="sr-only">Search catalog</span>
                   <input
                     id="till-product-search"
-                    v-model="query"
+                    :value="query"
                     type="search"
-                    placeholder="Scan barcode or type 2+ chars, Enter to add"
+                    inputmode="search"
+                    enterkeyhint="search"
+                    :placeholder="isMobile ? 'Search products or scan barcode' : 'Scan barcode or type 2+ chars, Enter to add'"
                     autocomplete="off"
+                    autocapitalize="off"
+                    autocorrect="off"
+                    spellcheck="false"
+                    @input="onQueryInput"
                     @keydown.down.prevent="moveHighlight(1)"
                     @keydown.up.prevent="moveHighlight(-1)"
                     @keydown.esc.prevent="clearSearch"
@@ -454,7 +466,17 @@
                       <template v-if="line.batches.some(b => Number(b.quantity) > 0)"> · Batches set</template>
                     </span>
                   </div>
-                  <strong class="line-total">{{ linePrice(line) }}</strong>
+                  <div class="cart-line-side">
+                    <strong class="line-total">{{ linePrice(line) }}</strong>
+                    <button
+                      type="button"
+                      class="line-remove"
+                      :aria-label="`Remove ${line.product.product_description}`"
+                      @click="removeLine(line.key)"
+                    >
+                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
+                    </button>
+                  </div>
                 </div>
 
                 <div class="cart-line-controls">
@@ -964,6 +986,11 @@ const search = async () => {
   resultsFor.value = term
   highlightIndex.value = 0
 }
+
+// Not v-model: Vue's v-model skips input while a phone keyboard is mid-word (predictive text),
+// so results would only appear after a space. Reading every input event keeps search live as you type.
+const onQueryInput = (event: Event) => { query.value = (event.target as HTMLInputElement).value }
+const onCustomerQueryInput = (event: Event) => { customerQuery.value = (event.target as HTMLInputElement).value }
 
 const clearSearch = () => {
   if (productSearchTimer) { clearTimeout(productSearchTimer); productSearchTimer = null }
@@ -1866,6 +1893,10 @@ kbd {
 .cart-line-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.5rem; }
 .cart-line-title { display: flex; flex-direction: column; min-width: 0; }
 .line-total { white-space: nowrap; color: #54205f; }
+.cart-line-side { display: flex; align-items: center; gap: 0.35rem; flex-shrink: 0; }
+button.line-remove { display: grid; place-items: center; width: 40px; min-height: 40px; height: 40px; padding: 0; border-radius: 999px; background: transparent; border-color: transparent; color: #be123c; }
+button.line-remove:hover:not(:disabled) { background: #fff1f2; }
+button.line-remove:focus-visible { outline: 2px solid #be123c; outline-offset: 2px; }
 .cart-line-controls { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 .line-details-drawer { margin-top: 0.75rem; padding-top: 0.65rem; border-top: 1px solid #f1f5f9; }
 .field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 0.65rem; }
@@ -2034,7 +2065,9 @@ dd { margin: 0; }
 /* Phone/tablet: the page as cards on a soft colour, with glass bars, sheets and buttons (components/till/Mobile*.vue). */
 @media (max-width: 1023px) {
   /* The colour behind the glass fills the screen even when the sale is short (the layout pads the page ~5rem). */
-  .till-page { position: relative; isolation: isolate; padding-top: 0.25rem; min-height: calc(100dvh - 5rem); }
+  /* Light only: where glisse falls back to a solid glass (reduced transparency, more contrast) it is laid on the system
+     Canvas colour, which would be black on a dark-mode phone and make every bar grey. */
+  .till-page { color-scheme: only light; position: relative; isolation: isolate; padding-top: 0.25rem; min-height: calc(100dvh - 5rem); }
   .page-header { margin-bottom: 0.75rem; }
   .mobile-top { flex: 1 1 100%; }
   .sale-workspace { max-width: none; }

@@ -407,6 +407,37 @@ it('auto-searches on the second character without a search button and auto-alloc
   vi.useRealTimers()
 })
 
+it('searches as you type on a phone keyboard that is still composing the word', async () => {
+  vi.useFakeTimers()
+  const wrapper = await open()
+  const callsBefore = net.calls.filter(c => c.url.includes('/catalog?')).length
+  const input = wrapper.find('#till-product-search')
+  const element = input.element as HTMLInputElement
+  await input.trigger('compositionstart')
+  element.value = 'Para'
+  await input.trigger('input')
+  vi.advanceTimersByTime(250)
+  await flushPromises()
+  expect(net.calls.filter(c => c.url.includes('/catalog?')).length).toBe(callsBefore + 1)
+  expect(net.calls.filter(c => c.url.includes('/catalog?')).at(-1)!.url).toContain('Para')
+  vi.useRealTimers()
+})
+
+it('removes one product from the cart with its own remove button and keeps the rest', async () => {
+  const two: TillCatalog = { ...catalog, products: [...catalog.products, { ...catalog.products[0]!, id: 'p9', product_description: 'Ibuprofen' }] }
+  responder = (url, method, body) => url.includes('/catalog?') ? two : defaultRespond(url, method, body)
+  const wrapper = await open()
+  await searchProduct(wrapper, 'Pa')
+  await wrapper.find('button[aria-label="Add Paracetamol"]').trigger('click'); await flushPromises()
+  await searchProduct(wrapper, 'Ib')
+  await wrapper.find('button[aria-label="Add Ibuprofen"]').trigger('click'); await flushPromises()
+  expect(loadTillDraft(localStorage, key)!.lines).toHaveLength(2)
+  await wrapper.find('button.line-remove[aria-label="Remove Paracetamol"]').trigger('click'); await flushPromises()
+  const lines = loadTillDraft(localStorage, key)!.lines
+  expect(lines).toHaveLength(1)
+  expect(lines[0]!.product.product_description).toBe('Ibuprofen')
+})
+
 it('+1 on a product already in the cart adds one more instead of doing nothing', async () => {
   const wrapper = await open()
   await searchProduct(wrapper, 'Paracetamol')
