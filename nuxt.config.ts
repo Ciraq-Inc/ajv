@@ -1,7 +1,8 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   buildDir: process.env.NUXT_BUILD_DIR || '.nuxt',
-  // glisse-vue (Liquid Glass UI) ships Vue/TS source and is used only by the Cloud Till page on mobile.
+  // glisse-vue (Liquid Glass UI) ships Vue/TS source. The Cloud Till no longer uses it (its SVG-filter lenses made the
+  // phone layout crawl; the till's mobile controls are plain CSS now), so nothing imports it at the moment.
   build: { transpile: ['glisse-vue'] },
   vite: {
     // One copy of Vue: glisse-vue (packages/glisse-vue) is linked into node_modules and must not bring its own.

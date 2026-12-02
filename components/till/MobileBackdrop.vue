@@ -1,27 +1,11 @@
 <script setup lang="ts">
-// Mobile-only (Cloud Till): the soft colour behind the page. Liquid Glass bends and frosts what is behind it,
-// so the bars, sheets and buttons need something to be over. `data-glisse-backdrop` tells glisse to bend this in every browser.
-const blobs: Array<[number, number, number, string]> = [
-  [120, 140, 260, '#e3cdf0'],
-  [700, 220, 230, '#fbd3e4'],
-  [380, 520, 220, '#d3e2fa'],
-  [720, 860, 280, '#f1d8ec'],
-  [120, 900, 250, '#d9efe4'],
-]
-const svg =
-  `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 1000' preserveAspectRatio='xMidYMid slice'>` +
-  `<defs><filter id='b' x='-50%' y='-50%' width='200%' height='200%'><feGaussianBlur stdDeviation='60'/></filter></defs>` +
-  `<rect width='800' height='1000' fill='#f8f7fa'/><g filter='url(#b)'>` +
-  blobs.map(([x, y, r, fill]) => `<circle cx='${x}' cy='${y}' r='${r}' fill='${fill}'/>`).join('') +
-  `</g></svg>`
-const src = `data:image/svg+xml,${encodeURIComponent(svg)}`
-// Glass draws a bent copy of this image through an SVG filter. Android Chrome renders that copy as black, which turned
-// every bar and button dark grey (60% white over black). There the glass is left as a plain light tint over the page.
-const bendsBackdrop = typeof navigator === 'undefined' || !/Android/i.test(navigator.userAgent)
+// Mobile-only (Cloud Till): the soft colour behind the page, so the translucent bars, sheets and buttons have
+// something to sit over. Pure CSS: a few radial gradients on a tile that repeats down the page. It is painted once and
+// then scrolls as a plain layer; there is no image to decode and no filter to re-run when the page grows or scrolls.
 </script>
 
 <template>
-  <img class="till-backdrop" :data-glisse-backdrop="bendsBackdrop ? '' : undefined" :src="src" alt="" aria-hidden="true" />
+  <div class="till-backdrop" aria-hidden="true" />
 </template>
 
 <style scoped>
@@ -29,12 +13,18 @@ const bendsBackdrop = typeof navigator === 'undefined' || !/Android/i.test(navig
   position: absolute;
   /* Spills into the page padding only (0.75rem on a phone), so the scrolling page never gains a scrollbar from it. */
   inset: -0.5rem;
-  width: calc(100% + 1rem);
-  max-width: none; /* Tailwind's preflight caps every img at 100% */
-  height: calc(100% + 1rem);
-  object-fit: cover;
   z-index: -1;
   pointer-events: none;
+  background-color: #f8f7fa;
+  background-image:
+    radial-gradient(circle 320px at 15% 140px, rgba(227, 205, 240, 0.95), rgba(227, 205, 240, 0)),
+    radial-gradient(circle 290px at 88% 220px, rgba(251, 211, 228, 0.9), rgba(251, 211, 228, 0)),
+    radial-gradient(circle 280px at 47% 520px, rgba(211, 226, 250, 0.9), rgba(211, 226, 250, 0)),
+    radial-gradient(circle 340px at 90% 860px, rgba(241, 216, 236, 0.9), rgba(241, 216, 236, 0)),
+    radial-gradient(circle 310px at 15% 900px, rgba(217, 239, 228, 0.9), rgba(217, 239, 228, 0));
+  /* One 1000px-tall tile of the five soft colours, repeated down the page however long it gets. */
+  background-size: 100% 1000px;
+  background-repeat: repeat-y;
 }
 @media print { .till-backdrop { display: none; } }
 </style>
