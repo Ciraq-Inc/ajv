@@ -417,15 +417,17 @@ const hoursConfirmed = ref(true) // optimistic: hide until we know otherwise
 const api = useApi()
 
 const isOnHoursPage = computed(() => route.path.endsWith('/services/store-hours'))
+// The Cloud Till is a full-screen working view: the banner never shows there (and it needs no status lookup either).
+const isOnTillPage = computed(() => /\/services\/till\/?$/.test(route.path))
 
 const showHoursNudge = computed(() => {
   if (!companyStore.isLoggedIn) return false
-  if (isOnHoursPage.value) return false
+  if (isOnHoursPage.value || isOnTillPage.value) return false
   return hoursConfirmed.value === false
 })
 
 const refreshHoursStatus = async () => {
-  if (!companyStore.isLoggedIn) return
+  if (!companyStore.isLoggedIn || isOnTillPage.value) return
   try {
     const response = await api.get('/api/pharmacy-portal/hours')
     const data = response.data || response

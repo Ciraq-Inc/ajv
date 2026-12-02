@@ -30,7 +30,7 @@
           {{ loading ? 'Syncing…' : (catalogError ? 'Sync issue · Retry' : tillNotSetUp ? 'Not set up · Retry' : `Synced ${shortTime(catalog?.synced_at)}`) }}
         </button>
       </div>
-      <!-- Mobile: Liquid Glass (glisse-vue). Desktop keeps its own nav below. -->
+      <!-- Mobile: the pill switch. Desktop keeps its own nav below. -->
       <TillMobileViewNav
         v-if="isMobile"
         :view="view"
@@ -927,7 +927,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import TillMobileBackdrop from '~/components/till/MobileBackdrop.vue'
+import TillMobileButton from '~/components/till/MobileButton.vue'
+import TillMobileCartBar from '~/components/till/MobileCartBar.vue'
+import TillMobileQty from '~/components/till/MobileQty.vue'
+import TillMobileSaleType from '~/components/till/MobileSaleType.vue'
+import TillMobileSheet from '~/components/till/MobileSheet.vue'
+import TillMobileTopBar from '~/components/till/MobileTopBar.vue'
+import TillMobileViewNav from '~/components/till/MobileViewNav.vue'
 import { useTill } from '~/composables/useTill'
 import { allocateBatches, baseQuantity, buildCheckout, estimateLine, remainderForLastPayment } from '~/services/till/checkout'
 import type { TillProduct } from '~/services/till/tillService'
@@ -999,9 +1007,25 @@ const clearSearch = () => {
   resultsFor.value = ''
 }
 
+// Desktop keeps focus moving for the keyboard and the barcode scanner. On a phone or tablet layout the page never
+// raises the on-screen keyboard by itself: the cashier taps the field they want. (Declared with `function` so the
+// handlers below can use it before `isMobile` is set up further down.)
+function focusField(id: string, selectText = false) {
+  if (isMobile.value) return
+  const field = document.getElementById(id) as HTMLInputElement | null
+  field?.focus()
+  if (selectText) field?.select()
+}
+
 const focusSearch = async () => {
   await nextTick()
-  document.getElementById('till-product-search')?.focus()
+  if (isMobile.value) {
+    // "Enter" in a field on a phone means done: put the keyboard away rather than jumping to search.
+    const active = document.activeElement as HTMLElement | null
+    if (active && active !== document.body && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) active.blur()
+    return
+  }
+  focusField('till-product-search')
 }
 
 const sellable = (product: TillProduct) =>
@@ -1048,11 +1072,7 @@ const selectProduct = (product: TillProduct, options: { keepSearchFocus?: boolea
   }
   clearSearch()
   if (options.keepSearchFocus) { void focusSearch(); return }
-  void nextTick(() => {
-    const qty = document.getElementById('till-active-qty') as HTMLInputElement | null
-    qty?.focus()
-    qty?.select()
-  })
+  void nextTick(() => focusField('till-active-qty', true))
 }
 
 const creditAllowed = computed(() => !!draft.value.customerId && selectedCustomer.value?.credit_balance_synced === true)
@@ -1173,11 +1193,7 @@ const refitLastPayment = () => {
 
 const startSplit = () => {
   splitting.value = true
-  void nextTick(() => {
-    const field = document.getElementById('till-pay-amount') as HTMLInputElement | null
-    field?.focus()
-    field?.select()
-  })
+  void nextTick(() => focusField('till-pay-amount', true))
 }
 
 const cancelSplit = () => {
@@ -1267,11 +1283,7 @@ const goToPay = () => {
   refitLastPayment()
   splitting.value = draft.value.payments.length > 1
   cartStep.value = 'pay'
-  void nextTick(() => {
-    const field = (document.getElementById('till-cash-tendered') || document.getElementById('till-pay-amount')) as HTMLInputElement | null
-    field?.focus()
-    field?.select()
-  })
+  void nextTick(() => focusField(document.getElementById('till-cash-tendered') ? 'till-cash-tendered' : 'till-pay-amount', true))
 }
 
 // The review step shows exactly what will be sent: the same builder checkout uses, so anything
@@ -1335,7 +1347,7 @@ const startNewSale = async () => {
   cartStep.value = 'items'
   view.value = 'sale'
   await nextTick()
-  document.getElementById('till-product-search')?.focus()
+  focusField('till-product-search')
 }
 
 watch(query, value => {
@@ -1467,16 +1479,9 @@ const printReceipt = () => window.print()
 
 const canConfirm = computed(() => !busy.value && !locked.value && !!catalog.value && !!draft.value.lines.length && total.value !== null)
 
-// Mobile uses Liquid Glass controls (glisse-vue); desktop keeps its own. Same breakpoint as the mobile CSS below.
-// Loaded on demand, so desktop never downloads glisse-vue.
-const TillMobileViewNav = defineAsyncComponent(() => import('~/components/till/MobileViewNav.vue'))
-const TillMobileSaleType = defineAsyncComponent(() => import('~/components/till/MobileSaleType.vue'))
-const TillMobileCartBar = defineAsyncComponent(() => import('~/components/till/MobileCartBar.vue'))
-const TillMobileBackdrop = defineAsyncComponent(() => import('~/components/till/MobileBackdrop.vue'))
-const TillMobileTopBar = defineAsyncComponent(() => import('~/components/till/MobileTopBar.vue'))
-const TillMobileQty = defineAsyncComponent(() => import('~/components/till/MobileQty.vue'))
-const TillMobileSheet = defineAsyncComponent(() => import('~/components/till/MobileSheet.vue'))
-const TillMobileButton = defineAsyncComponent(() => import('~/components/till/MobileButton.vue'))
+// Mobile uses its own light, CSS-only "glass" controls (components/till/Mobile*.vue); desktop keeps its own.
+// Same breakpoint as the mobile CSS below. They are imported statically: they are tiny, and an async component would
+// flash blank (and shift the layout) the first time the page draws on a phone.
 const MOBILE_QUERY = '(max-width: 1023px)'
 const mobileQuery = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(MOBILE_QUERY) : null
 const isMobile = ref(mobileQuery?.matches ?? false)
@@ -1484,7 +1489,7 @@ const syncMobile = () => { isMobile.value = !!mobileQuery?.matches }
 onMounted(() => mobileQuery?.addEventListener('change', syncMobile))
 onBeforeUnmount(() => mobileQuery?.removeEventListener('change', syncMobile))
 
-// Where the page has a plain button or panel, mobile swaps in glass: a glass button, or a bottom sheet.
+// Where the page has a plain button or panel, mobile swaps in a pill button, or a bottom sheet.
 // On desktop the same markup renders as a <button> or a <div>, so nothing there changes.
 const Btn = computed(() => (isMobile.value ? TillMobileButton : 'button'))
 const bp = (variant: 'glass' | 'filled' = 'glass', size: 'sm' | 'md' | 'lg' = 'sm') => (isMobile.value ? { variant, size } : {})
@@ -2062,11 +2067,12 @@ dd { margin: 0; }
   .toast-stack { bottom: calc(96px + env(safe-area-inset-bottom)); left: 1rem; right: 1rem; width: auto; }
 }
 
-/* Phone/tablet: the page as cards on a soft colour, with glass bars, sheets and buttons (components/till/Mobile*.vue). */
+/* Phone/tablet: the page as cards on a soft colour, with pill bars, sheets and buttons (components/till/Mobile*.vue).
+   Performance rule for everything in here: no `filter` or `backdrop-filter`, and only `transform` / `opacity` animate.
+   A blurred or filtered layer is re-drawn on every scroll frame, which is what made the old glass layout crawl. */
 @media (max-width: 1023px) {
-  /* The colour behind the glass fills the screen even when the sale is short (the layout pads the page ~5rem). */
-  /* Light only: where glisse falls back to a solid glass (reduced transparency, more contrast) it is laid on the system
-     Canvas colour, which would be black on a dark-mode phone and make every bar grey. */
+  /* The colour behind the bars fills the screen even when the sale is short (the layout pads the page ~5rem). */
+  /* Light only: the surfaces are drawn for a light page, so a dark-mode phone must not recolour form controls. */
   .till-page { color-scheme: only light; position: relative; isolation: isolate; padding-top: 0.25rem; min-height: calc(100dvh - 5rem); }
   .page-header { margin-bottom: 0.75rem; }
   .mobile-top { flex: 1 1 100%; }
@@ -2078,16 +2084,14 @@ dd { margin: 0; }
   .customer-strip { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 20px; padding: 0.85rem 0.95rem; margin: 0 0 0.75rem; box-shadow: 0 1px 2px rgba(23, 32, 51, 0.04); }
   .customer-label { text-transform: none; letter-spacing: 0; font-size: 0.75rem; }
 
-  /* Search is a frosted pill. */
+  /* Search is a pill (no blur behind it: it sits over the scrolling page). */
   .search-input-wrap input {
     border-radius: 999px;
     min-height: 48px;
     padding-left: 1.15rem;
-    background: rgba(255, 255, 255, 0.78);
-    border: 1px solid rgba(255, 255, 255, 0.9);
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.95);
     box-shadow: 0 1px 2px rgba(23, 32, 51, 0.07), inset 0 0 0 1px rgba(23, 32, 51, 0.05);
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
   }
   .search-dropdown { margin-top: 0; padding: 0.15rem 0.6rem; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 20px; box-shadow: 0 1px 2px rgba(23, 32, 51, 0.04); }
   .search-results { gap: 0; }
@@ -2095,7 +2099,7 @@ dd { margin: 0; }
   .result-row:last-child { border-bottom: 0; }
   .result-row.is-highlighted { background: transparent; box-shadow: none; }
   .result-row h3 { font-size: 0.9rem; line-height: 1.25; }
-  .result-row :deep(.lg-button) { flex: none; min-width: 4rem; white-space: nowrap; }
+  .result-row :deep(.till-btn.till-btn) { flex: none; min-width: 4rem; white-space: nowrap; }
   .in-cart-pill { background: rgba(84, 32, 95, 0.12); }
 
   /* Nothing in the sale yet. */
@@ -2146,13 +2150,13 @@ dd { margin: 0; }
   .history-list { grid-template-columns: 1fr; gap: 0.65rem; }
   .history-card { border-radius: 20px; }
   .receipt.pane-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 24px; padding: 1.1rem 1rem; box-shadow: 0 1px 2px rgba(23, 32, 51, 0.04); }
-  .receipt-actions :deep(.lg-button) { flex: 1; }
+  .receipt-actions :deep(.till-btn.till-btn) { flex: 1; }
   .banner { border-radius: 16px; }
   .pending.banner { border-radius: 20px; }
 
-  /* Toasts float above the sheet and the glass bar. */
+  /* Toasts float above the sheet and the cart bar. */
   .toast-stack { z-index: 100; }
-  .toast { border-radius: 18px; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .toast { border-radius: 18px; }
 }
 
 .receipt-pharmacy { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; text-align: center; margin-bottom: 0.75rem; }

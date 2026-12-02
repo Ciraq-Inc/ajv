@@ -380,8 +380,9 @@ it('auto-searches on the second character without a search button and auto-alloc
       stock_qty: 8,
       has_multi_expiry_date: true,
       batches: [
-        { stockid: 'b-late', quantity: 5, expiry: '2027-06-01' },
-        { stockid: 'b-early', quantity: 3, expiry: '2026-12-01', promoval: 10, ispercentage: true },
+        // Relative to today: fixed dates quietly expire and FEFO then (rightly) skips the "early" batch.
+        { stockid: 'b-late', quantity: 5, expiry: new Date(Date.now() + 400 * 864e5).toISOString().slice(0, 10) },
+        { stockid: 'b-early', quantity: 3, expiry: new Date(Date.now() + 60 * 864e5).toISOString().slice(0, 10), promoval: 10, ispercentage: true },
       ],
     }],
   }
