@@ -418,6 +418,34 @@ export const useAdminStore = defineStore('admin', {
       }
     },
 
+    async updateDataConsumer(id: number | string, data: Record<string, unknown>): Promise<unknown> {
+      try {
+        return await this._adminService().updateDataConsumer(id, data);
+      } catch (error: unknown) {
+        const err = error as { status?: number } | null;
+        if (err && err.status === 401) {
+          this.logout();
+          throw new Error('Session expired. Please login again.');
+        }
+        console.error('Error updating data consumer:', error);
+        throw error;
+      }
+    },
+
+    async deleteDataConsumer(id: number | string): Promise<unknown> {
+      try {
+        return await this._adminService().deleteDataConsumer(id);
+      } catch (error: unknown) {
+        const err = error as { status?: number } | null;
+        if (err && err.status === 401) {
+          this.logout();
+          throw new Error('Session expired. Please login again.');
+        }
+        console.error('Error deleting data consumer:', error);
+        throw error;
+      }
+    },
+
     async updateAdmin(adminId: number | string, adminData: Record<string, unknown>): Promise<unknown> {
       try {
         return await this._adminService().updateAdmin(adminId, adminData);

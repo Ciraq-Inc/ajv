@@ -142,6 +142,22 @@ export const createAdminService = (api: ApiInstance) => ({
   },
 
   /**
+   * Update an external data consumer account (super_admin only).
+   * PUT /api/admin/data-consumers/:id
+   */
+  updateDataConsumer(id: number | string, data: AdminUpdateData): Promise<ApiEnvelope<AdminProfile>> {
+    return api.put(`/api/admin/data-consumers/${id}`, data);
+  },
+
+  /**
+   * Delete an external data consumer account (super_admin only).
+   * DELETE /api/admin/data-consumers/:id
+   */
+  deleteDataConsumer(id: number | string): Promise<ApiEnvelope<null>> {
+    return api.delete(`/api/admin/data-consumers/${id}`);
+  },
+
+  /**
    * Verify a TOTP code issued during the admin login MFA challenge.
    * The challenge_id is returned in the 202 body from the login endpoint
    * when `mfa_method === 'totp'`. The `code` is the 6-digit TOTP value

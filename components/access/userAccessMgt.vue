@@ -3,12 +3,33 @@
     <div class="section-header">
       <h2>User Access Management</h2>
       <button 
-        @click="showAddAdminModal = true" 
+        @click="openCreateModal" 
         class="btn-primary"
         v-if="adminStore.isAdminOrAbove"
       >
         <PlusIcon class="btn-icon-sm" />
-        Add New Admin
+        {{ activeTab === 'data_consumers' ? 'Add Data Consumer' : 'Add New Admin' }}
+      </button>
+    </div>
+
+    <div class="access-tabs" role="tablist">
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="activeTab === 'admins'"
+        :class="['access-tab', { active: activeTab === 'admins' }]"
+        @click="switchTab('admins')"
+      >
+        Admin Users ({{ admins.length }})
+      </button>
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="activeTab === 'data_consumers'"
+        :class="['access-tab', { active: activeTab === 'data_consumers' }]"
+        @click="switchTab('data_consumers')"
+      >
+        Data Consumers ({{ dataConsumers.length }})
       </button>
     </div>
 
@@ -55,13 +76,12 @@
           class="search-input"
         >
       </div>
-      <select v-model="filterRole" class="filter-select">
+      <select v-if="activeTab === 'admins'" v-model="filterRole" class="filter-select">
         <option value="">All Roles</option>
         <option value="super_admin">Super Admin</option>
         <option value="auditor">Auditor</option>
         <option value="support_agent">Support Agent</option>
         <option value="business_analyst">Business Analyst</option>
-        <option value="data_consumer">Data Consumer</option>
       </select>
       <select v-model="filterStatus" class="filter-select">
         <option value="">All Status</option>
@@ -230,7 +250,7 @@
               <small class="form-hint">Where support-ticket texts go. Add +44 etc. if it is not a Ghana number.</small>
             </div>
 
-            <div class="form-group">
+            <div class="form-group" v-if="activeTab === 'admins'">
               <label>Role *</label>
               <select v-model="adminForm.role" required class="form-select">
                 <option value="">Select Role</option>
@@ -238,7 +258,6 @@
                 <option value="auditor">Auditor</option>
                 <option value="support_agent">Support Agent</option>
                 <option value="business_analyst">Business Analyst</option>
-                <option value="data_consumer">Data Consumer</option>
               </select>
             </div>
 
@@ -355,15 +374,19 @@ interface AdminStoreShape {
   getAllAdmins: () => Promise<AdminResponse>;
   getAllDataConsumers: () => Promise<AdminResponse>;
   updateAdmin: (id: number, data: Partial<AdminForm>) => Promise<AdminResponse>;
+  updateDataConsumer: (id: number, data: Partial<AdminForm>) => Promise<AdminResponse>;
   createAdmin: (data: AdminForm) => Promise<AdminResponse>;
   createDataConsumer: (data: AdminForm) => Promise<AdminResponse>;
   deleteAdmin: (id: number) => Promise<AdminResponse>;
+  deleteDataConsumer: (id: number) => Promise<AdminResponse>;
 }
 
 const adminStore = useAdminStore() as unknown as AdminStoreShape
 
 // State
+const activeTab = ref<'admins' | 'data_consumers'>('admins')
 const admins = ref<AdminUser[]>([])
+const dataConsumers = ref<AdminUser[]>([])
 const loading = ref<boolean>(true)
 const error = ref<string | null>(null)
 const saving = ref<boolean>(false)
@@ -387,7 +410,7 @@ const adminForm = ref<AdminForm>({
 
 // Computed
 const filteredAdmins = computed<AdminUser[]>(() => {
-  let filtered = admins.value
+  let filtered = activeTab.value === 'data_consumers' ? dataConsumers.value : admins.value
 
   if (searchQuery.value) {
     const query = searchQuery.value.toLowerCase()
@@ -401,7 +424,7 @@ const filteredAdmins = computed<AdminUser[]>(() => {
     )
   }
 
-  if (filterRole.value) {
+  if (activeTab.value === 'admins' && filterRole.value) {
     filtered = filtered.filter(admin => admin.role === filterRole.value)
   }
 
@@ -426,6 +449,19 @@ const superAdminCount = computed<number>(() => {
 })
 
 // Methods
+const switchTab = (tab: 'admins' | 'data_consumers'): void => {
+  activeTab.value = tab
+  filterRole.value = ''
+}
+
+const openCreateModal = (): void => {
+  resetForm()
+  if (activeTab.value === 'data_consumers') {
+    adminForm.value.role = 'data_consumer'
+  }
+  showAddAdminModal.value = true
+}
+
 const loadAdmins = async (): Promise<void> => {
   loading.value = true
   error.value = null
@@ -437,17 +473,16 @@ const loadAdmins = async (): Promise<void> => {
     ])
 
     if (adminsRes.success) {
-      const adminList = (Array.isArray(adminsRes.data) ? adminsRes.data : []) as AdminUser[]
-      const dcList = dcRes.success && Array.isArray(dcRes.data)
-        ? (dcRes.data as AdminUser[]).map(d => ({ ...d, role: 'data_consumer' }))
-        : []
-      const existingUsernames = new Set(dcList.map(d => d.username))
-      admins.value = [
-        ...adminList.filter(a => a.role !== 'data_consumer' || !existingUsernames.has(a.username)),
-        ...dcList,
-      ]
+      admins.value = (Array.isArray(adminsRes.data) ? adminsRes.data : []) as AdminUser[]
     } else {
       error.value = adminsRes.message ?? 'Failed to load admins'
+    }
+
+    if (dcRes.success) {
+      dataConsumers.value = (Array.isArray(dcRes.data) ? dcRes.data : []).map(d => ({
+        ...d,
+        role: 'data_consumer',
+      })) as AdminUser[]
     }
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'Failed to load admins'
@@ -501,8 +536,10 @@ const saveAdmin = async (): Promise<void> => {
       if (!updateData.password) {
         delete updateData.password
       }
-      response = await adminStore.updateAdmin(editingAdmin.value.id, updateData)
-    } else if (adminForm.value.role === 'data_consumer') {
+      response = activeTab.value === 'data_consumers'
+        ? await adminStore.updateDataConsumer(editingAdmin.value.id, updateData)
+        : await adminStore.updateAdmin(editingAdmin.value.id, updateData)
+    } else if (activeTab.value === 'data_consumers') {
       response = await adminStore.createDataConsumer(adminForm.value)
     } else {
       response = await adminStore.createAdmin(adminForm.value)
@@ -531,7 +568,9 @@ const deleteAdmin = async (): Promise<void> => {
   saving.value = true
 
   try {
-    const response = await adminStore.deleteAdmin(deletingAdmin.value!.id)
+    const response = activeTab.value === 'data_consumers'
+      ? await adminStore.deleteDataConsumer(deletingAdmin.value!.id)
+      : await adminStore.deleteAdmin(deletingAdmin.value!.id)
 
     if (response.success) {
       alert('Admin deleted successfully!')
@@ -1083,6 +1122,31 @@ button:disabled {
   gap: 12px;
   justify-content: flex-end;
   margin-top: 24px;
+}
+
+.access-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid #e5e7eb;
+  padding-bottom: 12px;
+}
+
+.access-tab {
+  padding: 8px 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #4b5563;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.access-tab.active {
+  background: #5b4bd8;
+  border-color: #5b4bd8;
+  color: #ffffff;
 }
 
 .warning-text {
