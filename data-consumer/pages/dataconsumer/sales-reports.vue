@@ -69,6 +69,14 @@
             </template>
             Export CSV
           </Button>
+
+          <Button
+            variant="filled"
+            :disabled="!canSendWhatsApp"
+            @click="openRequestModal"
+          >
+            Request Data
+          </Button>
         </div>
       </div>
     </Glass>
@@ -211,14 +219,72 @@
         </p>
       </div>
     </Glass>
+
+    <!-- Request Data Modal -->
+    <Modal v-model:open="requestModalOpen">
+      <ModalHeader>
+        <ModalTitle>Request Sales Dataset</ModalTitle>
+        <ModalClose @click="requestModalOpen = false" />
+      </ModalHeader>
+
+      <div class="space-y-4 py-2 text-sm text-slate-700">
+        <div class="rounded-xl bg-slate-900/5 p-3.5 space-y-1">
+          <p class="m-0"><strong>Year:</strong> {{ quarterlyFilters.year }}</p>
+          <p class="m-0"><strong>Date field:</strong> {{ quarterlyFilters.date_field === 'ddate' ? 'Transaction Date' : 'Actual Date' }}</p>
+          <p class="m-0"><strong>Quarters:</strong> {{ getSelectedQuartersText() }}</p>
+          <p class="m-0"><strong>Pharmacies:</strong> {{ selectedCount }} selected</p>
+        </div>
+
+        <div>
+          <label for="request-notes" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1.5">
+            Notes (optional)
+          </label>
+          <textarea
+            id="request-notes"
+            v-model="requestNotes"
+            rows="3"
+            placeholder="Any specific format or column preferences…"
+            class="w-full rounded-xl border border-slate-300 bg-white/80 p-3 text-sm outline-none focus:border-indigo-500"
+          />
+        </div>
+
+        <p v-if="requestError" class="text-xs font-medium text-red-700 m-0" role="alert">
+          {{ requestError }}
+        </p>
+        <p v-if="requestSuccess" class="text-xs font-medium text-emerald-700 m-0" role="status">
+          {{ requestSuccess }}
+        </p>
+      </div>
+
+      <ModalAction>
+        <Button @click="requestModalOpen = false">Close</Button>
+        <Button
+          v-if="requestSuccess"
+          variant="filled"
+          @click="navigateTo('/dataconsumer/requests')"
+        >
+          View My Requests
+        </Button>
+        <Button
+          v-else
+          variant="filled"
+          :loading="submittingRequest"
+          :disabled="submittingRequest"
+          @click="submitDataRequest"
+        >
+          {{ submittingRequest ? 'Submitting…' : 'Submit Request' }}
+        </Button>
+      </ModalAction>
+    </Modal>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { ChatBubbleLeftIcon, ChartBarIcon, DocumentArrowDownIcon } from '@heroicons/vue/24/outline';
-import { Button, Checkbox, Glass, SearchField, Select, Spinner } from 'glisse-vue';
+import { Button, Checkbox, Glass, Modal, ModalAction, ModalClose, ModalHeader, ModalTitle, SearchField, Select, Spinner } from 'glisse-vue';
 import { createReportsExportService } from '~/services/reports';
+import { createDataRequestsService } from '~/services/dataRequests';
 
 definePageMeta({
   layout: 'dataconsumer',
@@ -277,6 +343,13 @@ const quarterTints: Record<number, string> = {
 };
 
 const reportsExportService = createReportsExportService(useApi());
+const dataRequestsService = createDataRequestsService(useApi());
+
+const requestModalOpen = ref(false);
+const requestNotes = ref('');
+const submittingRequest = ref(false);
+const requestError = ref('');
+const requestSuccess = ref('');
 
 const quarterlyLoading = ref(false);
 const quarterlyError = ref('');
@@ -442,6 +515,51 @@ const exportQuarterlyToCSV = (): void => {
   a.download = `sales-quarterly-report-${quarterlyFilters.value.year}-${new Date().toISOString().split('T')[0]!}.csv`;
   a.click();
   window.URL.revokeObjectURL(url);
+};
+
+const openRequestModal = (): void => {
+  requestError.value = '';
+  requestSuccess.value = '';
+  requestModalOpen.value = true;
+};
+
+const submitDataRequest = async (): Promise<void> => {
+  const quarters: string[] = [];
+  if (selectedQuarters.value.q1) quarters.push('Q1');
+  if (selectedQuarters.value.q2) quarters.push('Q2');
+  if (selectedQuarters.value.q3) quarters.push('Q3');
+  if (selectedQuarters.value.q4) quarters.push('Q4');
+
+  const pharmacies = quarterlyPharmacies.value
+    .filter((p) => selectedPharmacies.value[p.company_id] === true)
+    .map((p) => ({
+      company_id: p.company_id,
+      alternate_company_id: p.alternate_company_id ?? null,
+    }));
+
+  if (quarters.length === 0 || pharmacies.length === 0) {
+    requestError.value = 'Select at least one quarter and one pharmacy.';
+    return;
+  }
+
+  submittingRequest.value = true;
+  requestError.value = '';
+  try {
+    const res = await dataRequestsService.createRequest({
+      report_type: 'sales',
+      report_year: Number(quarterlyFilters.value.year),
+      date_field: quarterlyFilters.value.date_field,
+      quarters,
+      pharmacies,
+      notes: requestNotes.value.trim() || undefined,
+    });
+    requestSuccess.value = `Request ${res.data?.request_number || ''} submitted. You will be notified when the file is ready.`;
+    requestNotes.value = '';
+  } catch (err) {
+    requestError.value = err instanceof Error ? err.message : 'Failed to submit request';
+  } finally {
+    submittingRequest.value = false;
+  }
 };
 
 onMounted(() => { void fetchQuarterlyData(); });

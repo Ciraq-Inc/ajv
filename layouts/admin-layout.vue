@@ -128,6 +128,11 @@
             <ClipboardDocumentCheckIcon class="nav-icon" aria-hidden="true" />
             <span :class="isSidebarCollapsed ? 'sr-only' : 'nav-text'">Waitlist Signups</span>
           </NuxtLink>
+
+          <NuxtLink v-if="can('/admin/data-requests')" to="/admin/data-requests" class="nav-item" active-class="active">
+            <ClipboardDocumentCheckIcon class="nav-icon" aria-hidden="true" />
+            <span :class="isSidebarCollapsed ? 'sr-only' : 'nav-text'">Data Requests</span>
+          </NuxtLink>
         </div>
 
         <div v-if="can('/admin/sms-campaigns') || can('/admin/sms-billing') || can('/admin/sms-usage')" class="nav-section">
