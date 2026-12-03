@@ -56,6 +56,31 @@ export const useDataConsumerStore = defineStore('dataConsumer', {
         this.isLoading = false;
       }
     },
+    async requestPasswordReset(identifier: string) {
+      this.isLoading = true;
+      try {
+        const response = await useApi().post('/api/admin/forgot-password', { identifier }) as AuthResponse;
+        return { success: response.success === true, message: response.message || '' };
+      } catch (error) {
+        return { success: false, message: error instanceof Error ? error.message : 'Could not request a password reset.' };
+      } finally {
+        this.isLoading = false;
+      }
+    },
+    async resetPassword(token: string, newPassword: string) {
+      this.isLoading = true;
+      try {
+        const response = await useApi().post('/api/admin/reset-password', {
+          token,
+          new_password: newPassword,
+        }) as AuthResponse;
+        return { success: response.success === true, message: response.message || '' };
+      } catch (error) {
+        return { success: false, message: error instanceof Error ? error.message : 'Could not reset the password.' };
+      } finally {
+        this.isLoading = false;
+      }
+    },
     async verifyMfa(code: string) {
       this.isLoading = true;
       try {

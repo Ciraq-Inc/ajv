@@ -4,9 +4,7 @@
       <div class="brand-mark">M</div>
       <p class="eyebrow">MEDSGH ANALYTICS</p>
       <h1>{{ needsMfa ? 'Verify your identity' : 'Data Consumer Portal' }}</h1>
-      <p class="intro">
-        {{ needsMfa ? mfaDescription : 'Sign in to view pharmacy sales and purchase reports.' }}
-      </p>
+      <p v-if="needsMfa" class="intro">{{ mfaDescription }}</p>
 
       <form @submit.prevent="submit">
         <template v-if="!needsMfa">
@@ -28,7 +26,7 @@
         </button>
       </form>
       <button v-if="needsMfa" class="back-link" type="button" @click="resetMfa">Use a different account</button>
-      <a v-if="!needsMfa" class="forgot-link" href="https://medsgh.com/admin/login">Forgot your password?</a>
+      <NuxtLink v-if="!needsMfa" class="forgot-link" to="/forgot-password">Forgot your password?</NuxtLink>
       <p class="secure-note">Authorized data consumer accounts only</p>
     </section>
   </main>
