@@ -17,7 +17,7 @@ type AuthResponse = {
   mfa_method?: string;
   challenge_id?: string;
   phone_hint?: string | null;
-  data?: { token?: string; refresh_token?: string; admin?: User };
+  data?: { token?: string; refresh_token?: string; user?: User; admin?: User };
   token?: string;
   refresh_token?: string;
   user?: User;
@@ -38,17 +38,11 @@ export const useDataConsumerStore = defineStore('dataConsumer', {
     async login(username: string, password: string) {
       this.isLoading = true;
       try {
-        const response = await useApi().post('/api/admin/login', { username, password }) as AuthResponse;
-        if (response.mfa_required) {
-          this.challengeId = response.challenge_id || '';
-          this.mfaMethod = response.mfa_method || 'sms';
-          this.phoneHint = response.phone_hint || null;
-          return { success: false, mfaRequired: true, message: '' };
-        }
+        const response = await useApi().post('/api/auth/data-consumer/login', { username, password }) as AuthResponse;
         if (!response.success || !response.data?.token) {
           return { success: false, message: response.message || 'Login failed.' };
         }
-        this.startSession(response.data.token, response.data.admin, response.data.refresh_token);
+        this.startSession(response.data.token, response.data.user || response.data.admin, response.data.refresh_token);
         return { success: true, message: '' };
       } catch (error) {
         return { success: false, message: error instanceof Error ? error.message : 'Login failed.' };
@@ -59,7 +53,7 @@ export const useDataConsumerStore = defineStore('dataConsumer', {
     async requestPasswordReset(identifier: string) {
       this.isLoading = true;
       try {
-        const response = await useApi().post('/api/admin/forgot-password', { identifier }) as AuthResponse;
+        const response = await useApi().post('/api/auth/data-consumer/forgot-password', { identifier }) as AuthResponse;
         return { success: response.success === true, message: response.message || '' };
       } catch (error) {
         return { success: false, message: error instanceof Error ? error.message : 'Could not request a password reset.' };
@@ -70,7 +64,7 @@ export const useDataConsumerStore = defineStore('dataConsumer', {
     async resetPassword(token: string, newPassword: string) {
       this.isLoading = true;
       try {
-        const response = await useApi().post('/api/admin/reset-password', {
+        const response = await useApi().post('/api/auth/data-consumer/reset-password', {
           token,
           new_password: newPassword,
         }) as AuthResponse;
@@ -125,9 +119,9 @@ export const useDataConsumerStore = defineStore('dataConsumer', {
       if (!token) return false;
       this.token = token;
       try {
-        const response = await useApi().get('/api/admin/profile') as { success?: boolean; data?: User };
+        const response = await useApi().get('/api/auth/data-consumer/profile') as { success?: boolean; data?: User };
         const user = response.data;
-        if (!response.success || user?.role !== 'data_consumer') throw new ApiError('Access denied.', 403);
+        if (!response.success || !user) throw new ApiError('Access denied.', 403);
         this.admin = user;
         this.isAuthenticated = true;
         localStorage.setItem('dataConsumerUser', JSON.stringify(user));

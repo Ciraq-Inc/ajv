@@ -385,6 +385,39 @@ export const useAdminStore = defineStore('admin', {
       }
     },
 
+    async getAllDataConsumers(): Promise<unknown> {
+      try {
+        return await this._adminService().listDataConsumers();
+      } catch (error: unknown) {
+        const err = error as { status?: number } | null;
+        if (err && err.status === 401) {
+          this.logout();
+          throw new Error('Session expired. Please login again.');
+        }
+        console.error('Error fetching data consumers:', error);
+        throw error;
+      }
+    },
+
+    async createDataConsumer(data: Record<string, unknown>): Promise<unknown> {
+      try {
+        return await this._adminService().createDataConsumer({
+          username: String(data['username'] ?? ''),
+          password: String(data['password'] ?? ''),
+          role: 'data_consumer',
+          ...data,
+        });
+      } catch (error: unknown) {
+        const err = error as { status?: number } | null;
+        if (err && err.status === 401) {
+          this.logout();
+          throw new Error('Session expired. Please login again.');
+        }
+        console.error('Error creating data consumer:', error);
+        throw error;
+      }
+    },
+
     async updateAdmin(adminId: number | string, adminData: Record<string, unknown>): Promise<unknown> {
       try {
         return await this._adminService().updateAdmin(adminId, adminData);

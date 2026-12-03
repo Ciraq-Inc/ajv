@@ -126,6 +126,22 @@ export const createAdminService = (api: ApiInstance) => ({
   },
 
   /**
+   * List all external data consumer accounts (super_admin only).
+   * GET /api/admin/data-consumers
+   */
+  listDataConsumers(): Promise<ApiEnvelope<AdminProfile[]>> {
+    return api.get('/api/admin/data-consumers');
+  },
+
+  /**
+   * Create a new external data consumer account (super_admin only).
+   * POST /api/admin/data-consumers
+   */
+  createDataConsumer(data: AdminCreateData): Promise<ApiEnvelope<AdminProfile>> {
+    return api.post('/api/admin/data-consumers', data);
+  },
+
+  /**
    * Verify a TOTP code issued during the admin login MFA challenge.
    * The challenge_id is returned in the 202 body from the login endpoint
    * when `mfa_method === 'totp'`. The `code` is the 6-digit TOTP value

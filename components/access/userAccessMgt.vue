@@ -353,8 +353,10 @@ interface AdminStoreShape {
   isSuperAdmin?: boolean;
   admin?: { id: number } | null;
   getAllAdmins: () => Promise<AdminResponse>;
+  getAllDataConsumers: () => Promise<AdminResponse>;
   updateAdmin: (id: number, data: Partial<AdminForm>) => Promise<AdminResponse>;
   createAdmin: (data: AdminForm) => Promise<AdminResponse>;
+  createDataConsumer: (data: AdminForm) => Promise<AdminResponse>;
   deleteAdmin: (id: number) => Promise<AdminResponse>;
 }
 
@@ -429,12 +431,23 @@ const loadAdmins = async (): Promise<void> => {
   error.value = null
 
   try {
-    const response = await adminStore.getAllAdmins()
+    const [adminsRes, dcRes] = await Promise.all([
+      adminStore.getAllAdmins(),
+      adminStore.getAllDataConsumers().catch(() => ({ success: false, data: [] })),
+    ])
 
-    if (response.success) {
-      admins.value = (Array.isArray(response.data) ? response.data : []) as AdminUser[]
+    if (adminsRes.success) {
+      const adminList = (Array.isArray(adminsRes.data) ? adminsRes.data : []) as AdminUser[]
+      const dcList = dcRes.success && Array.isArray(dcRes.data)
+        ? (dcRes.data as AdminUser[]).map(d => ({ ...d, role: 'data_consumer' }))
+        : []
+      const existingUsernames = new Set(dcList.map(d => d.username))
+      admins.value = [
+        ...adminList.filter(a => a.role !== 'data_consumer' || !existingUsernames.has(a.username)),
+        ...dcList,
+      ]
     } else {
-      error.value = response.message ?? 'Failed to load admins'
+      error.value = adminsRes.message ?? 'Failed to load admins'
     }
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'Failed to load admins'
@@ -489,6 +502,8 @@ const saveAdmin = async (): Promise<void> => {
         delete updateData.password
       }
       response = await adminStore.updateAdmin(editingAdmin.value.id, updateData)
+    } else if (adminForm.value.role === 'data_consumer') {
+      response = await adminStore.createDataConsumer(adminForm.value)
     } else {
       response = await adminStore.createAdmin(adminForm.value)
     }
