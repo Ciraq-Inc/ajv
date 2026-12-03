@@ -1,0 +1,79 @@
+:root {
+  --lg-accent: #5b4bd8;
+  --lg-accent-contrast: #ffffff;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', Roboto, sans-serif;
+  color: #141926;
+  background:
+    radial-gradient(circle at 12% 14%, rgba(91, 75, 216, 0.18) 0%, transparent 42%),
+    radial-gradient(circle at 86% 18%, rgba(56, 189, 248, 0.16) 0%, transparent 40%),
+    radial-gradient(circle at 75% 86%, rgba(168, 85, 247, 0.14) 0%, transparent 45%),
+    #eef1f8;
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+}
+
+.dc-auth-shell {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.dc-auth-card {
+  width: min(100%, 440px);
+  border-radius: 28px;
+  padding: 36px;
+}
+
+.dc-brand-badge {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #5b4bd8 0%, #7c3aed 100%);
+  color: #ffffff;
+  font-size: 22px;
+  font-weight: 700;
+  box-shadow: 0 10px 24px rgba(91, 75, 216, 0.28);
+}
+
+.dc-eyebrow {
+  margin: 20px 0 6px;
+  color: #5b4bd8;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.dc-field-label {
+  display: block;
+  margin: 16px 0 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #293246;
+}
+
+.dc-full-width {
+  width: 100%;
+}
+
+.dc-error-text {
+  margin-top: 14px;
+  font-size: 13px;
+  color: #b42318;
+}
+
+.dc-success-text {
+  margin-top: 14px;
+  font-size: 13px;
+  color: #047857;
+}

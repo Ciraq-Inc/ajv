@@ -2,6 +2,10 @@ export default defineNuxtConfig({
   ssr: false,
   compatibilityDate: '2024-04-03',
   modules: ['@nuxtjs/tailwindcss', '@pinia/nuxt'],
+  css: ['~/assets/css/theme.css'],
+  build: {
+    transpile: ['glisse-vue'],
+  },
   app: {
     head: {
       title: 'MedsGH Data Portal',

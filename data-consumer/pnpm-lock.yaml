@@ -17,6 +17,9 @@ importers:
       '@pinia/nuxt':
         specifier: ^0.7.0
         version: 0.7.0(magicast@0.5.5)(typescript@5.9.3)(vue@3.5.46(typescript@5.9.3))
+      glisse-vue:
+        specifier: file:packages/glisse-vue
+        version: file:packages/glisse-vue(vue@3.5.46(typescript@5.9.3))
       nuxt:
         specifier: ^3.14.159
         version: 3.21.11(@oxc-project/types@0.143.0)(@vue/compiler-sfc@3.5.46)(acorn@8.19.0)(bare-buffer@3.7.4)(cac@6.7.14)(confbox@0.3.2)(db0@0.3.4)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.1)(magicast@0.5.5)(rollup-plugin-visualizer@7.3.0(rollup@4.69.3))(rollup@4.69.3)(srvx@0.11.22)(supports-color@10.2.2)(terser@5.51.4)(typescript@5.9.3)(vite@7.3.8(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))(yaml@2.9.1)
@@ -2010,6 +2013,11 @@ packages:
   giget@3.3.1:
     resolution: {integrity: sha512-r+mvuDjrjMpsdw46Kmeydb8bdHm7wOKw8wNBtTndkjbPjgAp5oUJUxRE76wZFknxIPokfWvep2qSXK37aXE6zg==}
     hasBin: true
+
+  glisse-vue@file:packages/glisse-vue:
+    resolution: {directory: packages/glisse-vue, type: directory}
+    peerDependencies:
+      vue: '>=3.3'
 
   glob-parent@5.1.2:
     resolution: {integrity: sha512-AOIgSQCepiJYwP3ARnGx+5VnTu2HBYdzbGP45eLw1vr3zB3vZLeyed1sC9hnbcOc9/SrMyM5RPQrkGz4aS9Zow==}
@@ -5777,6 +5785,10 @@ snapshots:
   get-stream@8.0.1: {}
 
   giget@3.3.1: {}
+
+  glisse-vue@file:packages/glisse-vue(vue@3.5.46(typescript@5.9.3)):
+    dependencies:
+      vue: 3.5.46(typescript@5.9.3)
 
   glob-parent@5.1.2:
     dependencies:
