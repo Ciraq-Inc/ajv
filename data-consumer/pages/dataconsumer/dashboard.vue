@@ -1,58 +1,76 @@
 <template>
-  <div class="dataconsumer-dashboard">
-    <div class="page-header">
-      <h1>Welcome, {{ adminName }}</h1>
-      <p class="subtitle">Data Consumer Portal - Access your analytics reports</p>
+  <div class="space-y-7">
+    <div>
+      <h1 class="text-3xl font-bold tracking-tight text-slate-900 m-0">Welcome, {{ adminName }}</h1>
+      <p class="mt-1.5 text-sm text-slate-600">
+        Access quarterly pharmacy analytics, filter by period, and export reports.
+      </p>
     </div>
 
-    <!-- Quick Stats -->
-    <div class="stats-grid">
-      <NuxtLink to="/dataconsumer/sales-reports" class="stat-card">
-        <ChartBarIcon class="stat-icon blue" />
-        <div class="stat-details">
-          <div class="stat-label">Sales Reports</div>
-          <p class="stat-description">View quarterly sales analytics</p>
-        </div>
-        <div class="stat-link">
-          <ArrowRightIcon class="arrow-icon" />
-        </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <NuxtLink to="/dataconsumer/sales-reports" class="no-underline text-inherit block">
+        <Glass class="dc-portal-card" variant="regular" interactive>
+          <div class="flex items-center gap-4">
+            <div class="dc-icon-tile dc-icon-indigo">
+              <ChartBarIcon class="w-6 h-6" />
+            </div>
+            <div class="min-w-0 flex-1">
+              <h2 class="text-base font-semibold text-slate-900 m-0">Sales Reports</h2>
+              <p class="mt-1 text-sm text-slate-600 m-0">
+                View quarterly sales volume, date ranges, and export CSV summaries.
+              </p>
+            </div>
+            <div class="dc-arrow-pill">
+              <ArrowRightIcon class="w-4 h-4" />
+            </div>
+          </div>
+        </Glass>
       </NuxtLink>
 
-      <NuxtLink to="/dataconsumer/purchase-reports" class="stat-card">
-        <DocumentChartBarIcon class="stat-icon green" />
-        <div class="stat-details">
-          <div class="stat-label">Purchase Reports</div>
-          <p class="stat-description">View quarterly purchase analytics</p>
-        </div>
-        <div class="stat-link">
-          <ArrowRightIcon class="arrow-icon" />
-        </div>
+      <NuxtLink to="/dataconsumer/purchase-reports" class="no-underline text-inherit block">
+        <Glass class="dc-portal-card" variant="regular" interactive>
+          <div class="flex items-center gap-4">
+            <div class="dc-icon-tile dc-icon-emerald">
+              <DocumentChartBarIcon class="w-6 h-6" />
+            </div>
+            <div class="min-w-0 flex-1">
+              <h2 class="text-base font-semibold text-slate-900 m-0">Purchase Reports</h2>
+              <p class="mt-1 text-sm text-slate-600 m-0">
+                View quarterly purchase analytics across pharmacies (coming soon).
+              </p>
+            </div>
+            <div class="dc-arrow-pill">
+              <ArrowRightIcon class="w-4 h-4" />
+            </div>
+          </div>
+        </Glass>
       </NuxtLink>
-
     </div>
 
-    <!-- Info Box -->
-    <div class="info-box">
-      <InfoIcon class="info-icon" />
-      <div>
-        <h3>About Your Portal</h3>
-        <p>
-          As a Data Consumer, you have read-only access to pharmaceutical sales and purchase analytics. 
-          You can filter by time period, export data to CSV, and share reports via WhatsApp.
-        </p>
+    <Glass class="dc-info-card" variant="regular" tint="rgba(91, 75, 216, 0.08)">
+      <div class="flex items-start gap-3.5">
+        <InformationCircleIcon class="w-6 h-6 text-indigo-600 shrink-0 mt-0.5" />
+        <div>
+          <h3 class="text-sm font-semibold text-slate-900 m-0">About Your Portal</h3>
+          <p class="mt-1.5 text-sm leading-6 text-slate-600 m-0">
+            As a Data Consumer, you have read-only access to pharmaceutical sales and purchase analytics.
+            Filter by year and date field, export selected pharmacies to CSV, or share report requests via WhatsApp.
+          </p>
+        </div>
       </div>
-    </div>
+    </Glass>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
 import {
+  ArrowRightIcon,
   ChartBarIcon,
   DocumentChartBarIcon,
-  ArrowRightIcon,
-  InformationCircleIcon as InfoIcon,
+  InformationCircleIcon,
 } from '@heroicons/vue/24/outline';
+import { Glass } from 'glisse-vue';
 import { useDataConsumerStore } from '~/stores/dataConsumer';
 
 definePageMeta({
@@ -60,211 +78,53 @@ definePageMeta({
   middleware: 'data-consumer-auth',
 });
 
-interface AdminWithName {
-  fname?: string | null
-  lname?: string | null
-  username?: string | null
-  [key: string]: unknown
-}
-
-const adminStore = useDataConsumerStore();
+const store = useDataConsumerStore();
 
 const adminName = computed<string>(() => {
-  const admin = adminStore.getAdmin as AdminWithName | null
-  return admin?.fname ?? 'User'
+  const user = store.getAdmin;
+  return user?.fname || user?.username || 'User';
 });
 </script>
 
 <style scoped>
-.dataconsumer-dashboard {
-  animation: fadeIn 0.3s ease-in;
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.page-header {
-  margin-bottom: 32px;
-}
-
-.page-header h1 {
-  font-size: 32px;
-  font-weight: 700;
-  color: #1e293b;
-  margin: 0 0 8px;
-}
-
-.subtitle {
-  font-size: 16px;
-  color: #64748b;
-  margin: 0;
-}
-
-/* Stats Grid */
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 20px;
-  margin-bottom: 32px;
-}
-
-.stat-card {
-  background: white;
-  padding: 24px;
-  border-radius: 12px;
-  border: 1px solid #e2e8f0;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  transition: all 0.2s;
-  position: relative;
-  overflow: hidden;
-  text-decoration: none;
-  color: inherit;
+.dc-portal-card {
+  border-radius: 22px;
+  padding: 22px 24px;
   cursor: pointer;
 }
 
-.stat-card:hover {
-  border-color: #cbd5e1;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-  transform: translateY(-2px);
+.dc-info-card {
+  border-radius: 20px;
+  padding: 20px 22px;
 }
 
-.stat-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 4px;
-  background: linear-gradient(90deg, #6366f1, #8b5cf6);
-}
-
-.stat-icon {
+.dc-icon-tile {
   width: 48px;
   height: 48px;
-  border-radius: 8px;
-  padding: 8px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
   flex-shrink: 0;
 }
 
-.stat-icon.blue {
-  background: #dbeafe;
-  color: #0284c7;
+.dc-icon-indigo {
+  background: rgba(91, 75, 216, 0.14);
+  color: #4f3cc9;
 }
 
-.stat-icon.green {
-  background: #d1fae5;
+.dc-icon-emerald {
+  background: rgba(16, 185, 129, 0.14);
   color: #059669;
 }
 
-.stat-icon.purple {
-  background: #e9d5ff;
-  color: #9333ea;
-}
-
-.stat-details {
-  flex: 1;
-}
-
-.stat-label {
-  font-size: 16px;
-  font-weight: 600;
-  color: #1e293b;
-  margin: 0 0 4px;
-}
-
-.stat-description {
-  font-size: 13px;
-  color: #64748b;
-  margin: 0;
-}
-
-.stat-link {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
-  background: #f1f5f9;
-  color: #6366f1;
-  transition: all 0.2s;
+.dc-arrow-pill {
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  background: rgba(15, 23, 42, 0.06);
+  color: #4f3cc9;
+  display: grid;
+  place-items: center;
   flex-shrink: 0;
-  pointer-events: none;
-}
-
-.stat-link:hover {
-  background: #6366f1;
-  color: white;
-  transform: translateX(4px);
-}
-
-.arrow-icon {
-  width: 20px;
-  height: 20px;
-}
-
-/* Info Box */
-.info-box {
-  background: linear-gradient(135deg, #dbeafe 0%, #e0e7ff 100%);
-  border: 1px solid #bfdbfe;
-  border-radius: 12px;
-  padding: 20px;
-  display: flex;
-  gap: 16px;
-  align-items: flex-start;
-}
-
-.info-icon {
-  width: 24px;
-  height: 24px;
-  color: #0284c7;
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-
-.info-box h3 {
-  font-size: 16px;
-  font-weight: 600;
-  color: #1e293b;
-  margin: 0 0 8px;
-}
-
-.info-box p {
-  font-size: 14px;
-  color: #475569;
-  margin: 0;
-  line-height: 1.6;
-}
-
-/* Responsive */
-@media (max-width: 768px) {
-  .page-header h1 {
-    font-size: 24px;
-  }
-
-  .stats-grid {
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
-
-  .stat-card {
-    gap: 12px;
-    padding: 20px;
-  }
-
-  .stat-icon {
-    width: 40px;
-    height: 40px;
-  }
 }
 </style>

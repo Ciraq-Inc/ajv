@@ -1,160 +1,181 @@
 <template>
-  <div v-if="isReady" class="dataconsumer-layout">
-    <a href="#main-content" class="skip-link">Skip to main content</a>
-    <!-- Sidebar -->
-    <aside class="sidebar" :class="{ 'sidebar-collapsed': !isSidebarExpanded, 'is-open': isSidebarExpanded }">
-      <!-- Logo & Collapse Button -->
-      <div class="sidebar-header">
-        <div class="logo-section">
-          <BuildingOfficeIcon class="logo-icon" />
-          <span v-if="isSidebarExpanded" class="logo-text">Rigel</span>
-        </div>
-        <button @click="toggleSidebar" class="collapse-btn" :title="isSidebarExpanded ? 'Collapse' : 'Expand'">
-          <ChevronLeftIcon class="collapse-icon" :class="{ 'rotate-180': !isSidebarExpanded }" />
-        </button>
-      </div>
+  <div v-if="isReady" class="dc-shell">
+    <a href="#main-content" class="sr-only focus:not-sr-only">Skip to main content</a>
 
-      <!-- User Info Section -->
-      <div class="user-section">
-        <div class="user-avatar">
-          <span>{{ adminInitials }}</span>
-        </div>
-        <div v-if="isSidebarExpanded" class="user-info">
-          <p class="user-name">{{ adminName }}</p>
-          <p class="user-role">Data Consumer</p>
-        </div>
-      </div>
-
-      <!-- Navigation -->
-      <nav class="sidebar-nav">
-        <!-- Reports Section -->
-        <div class="nav-section">
-          <p v-if="isSidebarExpanded" class="section-title">Reports</p>
-          
-          <NuxtLink to="/dataconsumer/dashboard" class="nav-item" active-class="active">
-            <HomeIcon class="nav-icon" aria-hidden="true" />
-            <span :class="!isSidebarExpanded ? 'sr-only' : 'nav-label'">Dashboard</span>
-          </NuxtLink>
-
-          <NuxtLink to="/dataconsumer/sales-reports" class="nav-item" active-class="active">
-            <ChartBarIcon class="nav-icon" aria-hidden="true" />
-            <span :class="!isSidebarExpanded ? 'sr-only' : 'nav-label'">Sales Reports</span>
-          </NuxtLink>
-
-          <NuxtLink to="/dataconsumer/purchase-reports" class="nav-item" active-class="active">
-            <DocumentChartBarIcon class="nav-icon" aria-hidden="true" />
-            <span :class="!isSidebarExpanded ? 'sr-only' : 'nav-label'">Purchase Reports</span>
-          </NuxtLink>
+    <!-- Floating Glass Sidebar -->
+    <aside
+      class="dc-sidebar"
+      :class="{ 'is-collapsed': !isSidebarExpanded, 'is-open': isSidebarExpanded }"
+    >
+      <Glass class="dc-sidebar-glass" variant="regular">
+        <div class="dc-sidebar-header">
+          <div class="dc-logo-wrap">
+            <div class="dc-logo-mark" aria-hidden="true">
+              <BuildingOfficeIcon class="w-5 h-5" />
+            </div>
+            <span v-if="isSidebarExpanded" class="dc-logo-text">Rigel Data</span>
+          </div>
+          <Button
+            size="sm"
+            :aria-label="isSidebarExpanded ? 'Collapse sidebar' : 'Expand sidebar'"
+            @click="toggleSidebar"
+          >
+            <template #icon>
+              <ChevronLeftIcon class="w-4 h-4 transition-transform" :class="{ 'rotate-180': !isSidebarExpanded }" />
+            </template>
+          </Button>
         </div>
 
-        <!-- Account Section -->
-        <div class="nav-section account-section">
-          <p v-if="isSidebarExpanded" class="section-title">Account</p>
-
-          <NuxtLink to="/dataconsumer/profile" class="nav-item" active-class="active">
-            <UserIcon class="nav-icon" aria-hidden="true" />
-            <span :class="!isSidebarExpanded ? 'sr-only' : 'nav-label'">Profile</span>
-          </NuxtLink>
-
-          <button @click="handleLogout" class="nav-item logout-btn">
-            <ArrowRightOnRectangleIcon class="nav-icon" aria-hidden="true" />
-            <span :class="!isSidebarExpanded ? 'sr-only' : 'nav-label'">Logout</span>
-          </button>
+        <div class="dc-user-pill">
+          <div class="dc-avatar">{{ adminInitials }}</div>
+          <div v-if="isSidebarExpanded" class="min-w-0 flex-1">
+            <p class="truncate text-sm font-semibold text-slate-900 m-0">{{ adminName }}</p>
+            <p class="truncate text-xs text-slate-500 m-0">Data Consumer</p>
+          </div>
         </div>
-      </nav>
+
+        <nav class="dc-nav">
+          <div class="dc-nav-group">
+            <p v-if="isSidebarExpanded" class="dc-nav-heading">Analytics</p>
+
+            <NuxtLink to="/dataconsumer/dashboard" class="dc-nav-item" active-class="is-active">
+              <HomeIcon class="w-5 h-5 shrink-0" aria-hidden="true" />
+              <span v-if="isSidebarExpanded">Dashboard</span>
+            </NuxtLink>
+
+            <NuxtLink to="/dataconsumer/sales-reports" class="dc-nav-item" active-class="is-active">
+              <ChartBarIcon class="w-5 h-5 shrink-0" aria-hidden="true" />
+              <span v-if="isSidebarExpanded">Sales Reports</span>
+            </NuxtLink>
+
+            <NuxtLink to="/dataconsumer/purchase-reports" class="dc-nav-item" active-class="is-active">
+              <DocumentChartBarIcon class="w-5 h-5 shrink-0" aria-hidden="true" />
+              <span v-if="isSidebarExpanded">Purchase Reports</span>
+            </NuxtLink>
+          </div>
+
+          <div class="dc-nav-group dc-nav-footer">
+            <p v-if="isSidebarExpanded" class="dc-nav-heading">Account</p>
+
+            <NuxtLink to="/dataconsumer/profile" class="dc-nav-item" active-class="is-active">
+              <UserIcon class="w-5 h-5 shrink-0" aria-hidden="true" />
+              <span v-if="isSidebarExpanded">Profile</span>
+            </NuxtLink>
+
+            <button type="button" class="dc-nav-item dc-logout" @click="confirmLogoutOpen = true">
+              <ArrowRightOnRectangleIcon class="w-5 h-5 shrink-0" aria-hidden="true" />
+              <span v-if="isSidebarExpanded">Sign out</span>
+            </button>
+          </div>
+        </nav>
+      </Glass>
     </aside>
 
-    <!-- Mobile Backdrop Overlay -->
+    <!-- Mobile Backdrop -->
     <div
       v-if="isSidebarExpanded"
-      class="mobile-overlay"
+      class="dc-mobile-overlay"
       @click="isSidebarExpanded = false"
-    ></div>
+    />
 
-    <!-- Main Content Area -->
-    <div class="main-wrapper">
-      <!-- Top Navbar -->
-      <header class="navbar">
-        <div class="navbar-content">
-          <!-- Hamburger (mobile only) -->
-          <button class="hamburger-btn" @click="isSidebarExpanded = !isSidebarExpanded" aria-label="Toggle menu">
-            <span></span>
-            <span></span>
-            <span></span>
-          </button>
-          <h1 class="page-title">Data Consumer Portal</h1>
-          <div class="navbar-spacer"></div>
-        </div>
+    <!-- Main Column -->
+    <div class="dc-main-col" :class="{ 'is-collapsed': !isSidebarExpanded }">
+      <header class="dc-topbar-wrap">
+        <Glass class="dc-topbar" variant="regular">
+          <div class="flex items-center gap-3">
+            <Button
+              class="dc-mobile-menu-btn"
+              size="sm"
+              aria-label="Toggle navigation menu"
+              @click="isSidebarExpanded = !isSidebarExpanded"
+            >
+              <template #icon>
+                <Bars3Icon class="w-5 h-5" />
+              </template>
+            </Button>
+            <span class="text-lg font-bold tracking-tight text-slate-900">Data Consumer Portal</span>
+          </div>
+          <div class="hidden sm:flex items-center gap-2 text-xs font-medium text-slate-600">
+            <span class="inline-block h-2 w-2 rounded-full bg-emerald-500"></span>
+            <span>{{ adminName }}</span>
+          </div>
+        </Glass>
       </header>
 
-      <!-- Page Content -->
-      <main id="main-content" tabindex="-1" class="main-content">
-        <div class="content-container">
+      <main id="main-content" tabindex="-1" class="dc-main-content">
+        <div class="dc-content-inner">
           <slot />
         </div>
       </main>
     </div>
+
+    <Dialog
+      v-model:open="confirmLogoutOpen"
+      title="Sign out?"
+      description="You will need to sign in again to access your analytics reports."
+    >
+      <template #actions>
+        <Button @click="confirmLogoutOpen = false">Cancel</Button>
+        <Button variant="filled" destructive @click="handleLogout">Sign out</Button>
+      </template>
+    </Dialog>
   </div>
 </template>
 
-<script setup>
-import { ref, computed, onMounted } from 'vue';
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
 import {
+  ArrowRightOnRectangleIcon,
+  Bars3Icon,
   BuildingOfficeIcon,
   ChartBarIcon,
-  DocumentChartBarIcon,
-  UserIcon,
   ChevronLeftIcon,
-  ArrowRightOnRectangleIcon,
+  DocumentChartBarIcon,
   HomeIcon,
+  UserIcon,
 } from '@heroicons/vue/24/outline';
+import { Button, Dialog, Glass } from 'glisse-vue';
 import { useDataConsumerStore } from '~/stores/dataConsumer';
 
-const adminStore = useDataConsumerStore();
-
-// State
+const store = useDataConsumerStore();
 const isReady = ref(false);
 const isSidebarExpanded = ref(true);
+const confirmLogoutOpen = ref(false);
 
-// Computed
 const adminName = computed(() => {
-  const admin = adminStore.getAdmin;
-  if (admin) {
-    return `${admin.fname} ${admin.lname}`;
+  const user = store.getAdmin;
+  if (user?.fname || user?.lname) {
+    return `${user.fname || ''} ${user.lname || ''}`.trim();
   }
-  return 'Data Consumer';
+  return user?.username || 'Data Consumer';
 });
 
 const adminInitials = computed(() => {
-  const admin = adminStore.getAdmin;
-  if (admin) {
-    return `${admin.fname?.charAt(0) || ''}${admin.lname?.charAt(0) || ''}`.toUpperCase();
+  const user = store.getAdmin;
+  if (user?.fname && user?.lname) {
+    return `${user.fname.charAt(0)}${user.lname.charAt(0)}`.toUpperCase();
   }
-  return 'DC';
+  return user?.username?.substring(0, 2).toUpperCase() || 'DC';
 });
 
-// Methods
 const toggleSidebar = () => {
   isSidebarExpanded.value = !isSidebarExpanded.value;
 };
 
 const handleLogout = async () => {
-  adminStore.logout();
+  confirmLogoutOpen.value = false;
+  store.logout();
   await navigateTo('/login');
 };
 
-// Lifecycle
 onMounted(() => {
   isReady.value = true;
-  
-  // Auto-collapse sidebar on mobile
   if (window.innerWidth < 768) {
     isSidebarExpanded.value = false;
   }
 });
 
-// Handle window resize
-if (process.client) {
+if (import.meta.client) {
   window.addEventListener('resize', () => {
     if (window.innerWidth < 768) {
       isSidebarExpanded.value = false;
@@ -164,401 +185,226 @@ if (process.client) {
 </script>
 
 <style scoped>
-/* Layout Structure */
-.dataconsumer-layout {
+.dc-shell {
+  min-height: 100vh;
   display: flex;
-  height: 100vh;
-  background: #f8fafc;
 }
 
-/* Sidebar */
-.sidebar {
-  width: 280px;
-  background: white;
-  border-right: 1px solid #e2e8f0;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+.dc-sidebar {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  bottom: 16px;
+  width: 264px;
+  z-index: 200;
+  transition: width 0.25s ease, transform 0.25s ease;
+}
+
+.dc-sidebar.is-collapsed {
+  width: 82px;
+}
+
+.dc-sidebar-glass {
+  height: 100%;
+  border-radius: 24px;
   display: flex;
   flex-direction: column;
-  transition: width 0.3s ease;
-  overflow-y: auto;
-  overflow-x: hidden;
-  position: fixed;
-  left: 0;
-  top: 0;
-  height: 100vh;
-  z-index: 200;
+  padding: 16px 12px;
+  overflow: hidden;
 }
 
-.sidebar-collapsed {
-  width: 80px;
-}
-
-/* Sidebar Header */
-.sidebar-header {
+.dc-sidebar-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 12px;
-  border-bottom: 1px solid #e2e8f0;
   gap: 8px;
+  padding: 4px 4px 14px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
 }
 
-.logo-section {
+.dc-logo-wrap {
   display: flex;
   align-items: center;
-  gap: 12px;
-  flex: 1;
+  gap: 10px;
   min-width: 0;
 }
 
-.logo-icon {
-  width: 28px;
-  height: 28px;
-  color: #6366f1;
+.dc-logo-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #5b4bd8 0%, #7c3aed 100%);
+  color: #ffffff;
   flex-shrink: 0;
 }
 
-.logo-text {
-  font-size: 18px;
+.dc-logo-text {
+  font-size: 16px;
   font-weight: 700;
-  color: #1e293b;
+  color: #141926;
   white-space: nowrap;
 }
 
-.collapse-btn {
+.dc-user-pill {
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 6px;
-  background: transparent;
-  border: 1px solid #e2e8f0;
-  cursor: pointer;
-  color: #64748b;
-  transition: all 0.2s;
-  flex-shrink: 0;
+  gap: 10px;
+  padding: 14px 4px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
 }
 
-.collapse-btn:hover {
-  background: #f1f5f9;
-  color: #1e293b;
-}
-
-.collapse-icon {
-  width: 18px;
-  height: 18px;
-  transition: transform 0.3s ease;
-}
-
-.collapse-icon.rotate-180 {
-  transform: rotate(180deg);
-}
-
-/* User Section */
-.user-section {
-  padding: 16px 12px;
-  border-bottom: 1px solid #e2e8f0;
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-
-.user-avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
+.dc-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #5b4bd8 0%, #7c3aed 100%);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
   font-weight: 700;
-  font-size: 14px;
   flex-shrink: 0;
 }
 
-.user-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.user-name {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: #1e293b;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.user-role {
-  margin: 2px 0 0 0;
-  font-size: 12px;
-  color: #64748b;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Sidebar Navigation */
-.sidebar-nav {
+.dc-nav {
   flex: 1;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 12px;
+  padding-top: 12px;
   overflow-y: auto;
 }
 
-.nav-section {
+.dc-nav-group {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
-.nav-section.account-section {
+.dc-nav-footer {
   margin-top: auto;
-  border-top: 1px solid #e2e8f0;
   padding-top: 12px;
-  margin-bottom: 12px;
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
 }
 
-.section-title {
-  margin: 0 0 8px 0;
-  padding: 0 8px;
+.dc-nav-heading {
+  margin: 0 0 4px;
+  padding: 0 10px;
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
-  color: #94a3b8;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.08em;
+  color: #64748b;
 }
 
-/* Navigation Items */
-.nav-item {
+.dc-nav-item {
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: 14px;
+  border: 0;
   background: transparent;
-  border: none;
-  color: #64748b;
-  cursor: pointer;
-  text-decoration: none;
-  transition: all 0.2s;
+  color: #475569;
   font-size: 14px;
   font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
   white-space: nowrap;
-  overflow: hidden;
 }
 
-.nav-item:hover {
-  background: #f1f5f9;
-  color: #1e293b;
+.dc-nav-item:hover {
+  background: rgba(255, 255, 255, 0.55);
+  color: #141926;
 }
 
-.nav-item.active {
-  background: #eef2ff;
-  color: #6366f1;
+.dc-nav-item.is-active {
+  background: rgba(91, 75, 216, 0.14);
+  color: #4f3cc9;
   font-weight: 600;
 }
 
-.nav-item.logout-btn {
+.dc-nav-item.dc-logout {
   width: 100%;
-  justify-content: flex-start;
+  text-align: left;
 }
 
-.nav-item.logout-btn:hover {
-  background: #fee2e2;
-  color: #991b1b;
+.dc-nav-item.dc-logout:hover {
+  background: rgba(239, 68, 68, 0.12);
+  color: #b91c1c;
 }
 
-.nav-icon {
-  width: 20px;
-  height: 20px;
-  flex-shrink: 0;
-}
-
-.nav-label {
-  text-overflow: ellipsis;
-  overflow: hidden;
-}
-
-/* Main Wrapper */
-.main-wrapper {
+.dc-main-col {
   flex: 1;
-  display: flex;
-  flex-direction: column;
-  margin-left: 280px;
-  transition: margin-left 0.3s ease;
+  min-width: 0;
+  margin-left: 296px;
+  padding: 16px 24px 32px 0;
+  transition: margin-left 0.25s ease;
 }
 
-.sidebar-collapsed ~ .main-wrapper {
-  margin-left: 80px;
+.dc-main-col.is-collapsed {
+  margin-left: 114px;
 }
 
-/* Navbar */
-.navbar {
-  background: white;
-  border-bottom: 1px solid #e2e8f0;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+.dc-topbar-wrap {
   position: sticky;
-  top: 0;
+  top: 16px;
   z-index: 100;
+  margin-bottom: 24px;
 }
 
-.navbar-content {
-  padding: 16px 24px;
+.dc-topbar {
+  border-radius: 20px;
+  padding: 14px 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
+  gap: 16px;
 }
 
-.page-title {
-  margin: 0;
-  font-size: 24px;
-  font-weight: 700;
-  color: #1e293b;
-}
-
-.navbar-spacer {
-  flex: 1;
-}
-
-/* Main Content */
-.main-content {
-  flex: 1;
-  overflow-y: auto;
-  padding: 24px;
-}
-
-.content-container {
-  max-width: 1400px;
+.dc-content-inner {
+  max-width: 1360px;
   margin: 0 auto;
-  width: 100%;
 }
 
-/* Mobile Overlay */
-.mobile-overlay {
+.dc-mobile-overlay {
   display: none;
 }
 
-/* Hamburger Button */
-.hamburger-btn {
+.dc-mobile-menu-btn {
   display: none;
-  flex-direction: column;
-  justify-content: space-between;
-  width: 24px;
-  height: 18px;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  padding: 0;
-  flex-shrink: 0;
 }
 
-.hamburger-btn span {
-  display: block;
-  width: 100%;
-  height: 2px;
-  background: #1e293b;
-  border-radius: 2px;
-  transition: all 0.2s;
-}
-
-/* Responsive Design */
 @media (max-width: 768px) {
-  .hamburger-btn {
-    display: flex;
+  .dc-mobile-menu-btn {
+    display: inline-flex;
   }
 
-  .mobile-overlay {
+  .dc-mobile-overlay {
     display: block;
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.4);
-    z-index: 250;
+    background: rgba(15, 23, 42, 0.35);
+    backdrop-filter: blur(4px);
+    z-index: 190;
   }
 
-  .sidebar {
-    width: 100%;
+  .dc-sidebar {
+    width: 264px !important;
+    transform: translateX(calc(-100% - 32px));
+  }
+
+  .dc-sidebar.is-open {
     transform: translateX(0);
   }
 
-  .sidebar-collapsed {
-    width: 100%;
-  }
-
-  .main-wrapper,
-  .sidebar ~ .main-wrapper,
-  .sidebar-collapsed ~ .main-wrapper {
-    margin-left: 0 !important;
-    width: 100%;
-    min-height: 100vh;
-  }
-
-  .sidebar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    height: 100vh;
-    z-index: 300;
-    width: 280px;
-    transform: translateX(-100%);
-    transition: transform 0.3s ease;
-  }
-
-  .sidebar.is-open {
-    transform: translateX(0);
-  }
-
-  .navbar {
-    padding: 12px 16px;
-  }
-
-  .navbar-content {
-    padding: 12px 16px;
-  }
-
-  .page-title {
-    font-size: 18px;
-  }
-
-  .main-content {
-    padding: 16px;
-  }
-
-  .content-container {
-    padding: 0;
-  }
-}
-
-@media (max-width: 640px) {
-  .navbar-content {
-    gap: 12px;
-  }
-
-  .page-title {
-    font-size: 16px;
-  }
-
-  .main-content {
-    padding: 12px;
-  }
-
-  .sidebar-header {
-    padding: 12px;
-  }
-
-  .user-section {
-    padding: 12px;
-  }
-
-  .sidebar-nav {
-    padding: 8px;
+  .dc-main-col,
+  .dc-main-col.is-collapsed {
+    margin-left: 0;
+    padding: 12px 14px 28px;
   }
 }
 </style>
