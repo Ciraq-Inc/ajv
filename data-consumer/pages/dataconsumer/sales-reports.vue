@@ -50,7 +50,6 @@
           </Button>
 
           <Button
-            tint="rgba(22, 163, 74, 0.2)"
             :disabled="!canSendWhatsApp"
             title="Send quarterly report request via WhatsApp"
             @click="sendViaWhatsApp"
