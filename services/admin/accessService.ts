@@ -58,6 +58,14 @@ export const createAdminAccessService = (api: ApiInstance) => {
     deactivateApiKey: (companyId: number | string, keyId: number | string) =>
       call<unknown>(api.delete(`/api/companies/${String(companyId)}/api-keys/${String(keyId)}`)),
 
+    /** PATCH /api/companies/:id/api-keys/:keyId/expiration */
+    extendApiKeyExpiration: <T = unknown>(
+      companyId: number | string,
+      keyId: number | string,
+      payload: { expires_at?: string | null; extend_days?: number },
+    ) =>
+      call<T>(api.patch(`/api/companies/${String(companyId)}/api-keys/${String(keyId)}/expiration`, payload)),
+
     /** GET /api/companies/:id/api-keys/:keyId/reveal */
     revealApiKey: <T = unknown>(companyId: number | string, keyId: number | string) =>
       call<T>(api.get(`/api/companies/${String(companyId)}/api-keys/${String(keyId)}/reveal`)),

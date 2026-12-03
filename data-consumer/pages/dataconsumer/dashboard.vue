@@ -53,7 +53,7 @@ import {
   ArrowRightIcon,
   InformationCircleIcon as InfoIcon,
 } from '@heroicons/vue/24/outline';
-import { useAdminStore } from '~/stores/admin';
+import { useDataConsumerStore } from '~/stores/dataConsumer';
 
 definePageMeta({
   layout: 'dataconsumer',
@@ -67,7 +67,7 @@ interface AdminWithName {
   [key: string]: unknown
 }
 
-const adminStore = useAdminStore();
+const adminStore = useDataConsumerStore();
 
 const adminName = computed<string>(() => {
   const admin = adminStore.getAdmin as AdminWithName | null

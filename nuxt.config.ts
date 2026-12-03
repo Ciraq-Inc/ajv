@@ -1,7 +1,12 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   buildDir: process.env.NUXT_BUILD_DIR || '.nuxt',
+  // glisse-vue (Liquid Glass UI) ships Vue/TS source. The Cloud Till no longer uses it (its SVG-filter lenses made the
+  // phone layout crawl; the till's mobile controls are plain CSS now), so nothing imports it at the moment.
+  build: { transpile: ['glisse-vue'] },
   vite: {
+    // One copy of Vue: glisse-vue (packages/glisse-vue) is linked into node_modules and must not bring its own.
+    resolve: { dedupe: ['vue'] },
     warmupEntry: false,
     plugins: [
       {
@@ -169,6 +174,11 @@ export default defineNuxtConfig({
 
   routeRules: {
     "/**": { prerender: false },
+    "/dataconsumer": { redirect: { to: "https://data.medsgh.com/dataconsumer/dashboard", statusCode: 302 } },
+    "/dataconsumer/dashboard": { redirect: { to: "https://data.medsgh.com/dataconsumer/dashboard", statusCode: 302 } },
+    "/dataconsumer/sales-reports": { redirect: { to: "https://data.medsgh.com/dataconsumer/sales-reports", statusCode: 302 } },
+    "/dataconsumer/purchase-reports": { redirect: { to: "https://data.medsgh.com/dataconsumer/purchase-reports", statusCode: 302 } },
+    "/dataconsumer/profile": { redirect: { to: "https://data.medsgh.com/dataconsumer/profile", statusCode: 302 } },
   },
 
   // Runtime configuration for API endpoints

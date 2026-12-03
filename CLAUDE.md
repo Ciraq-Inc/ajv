@@ -85,7 +85,6 @@ All stores: set `isLoading`/`error`, call services, persist tokens to localStora
 | File | Protects |
 |------|---------|
 | `adminAuth.js` | `/admin/*` — requires `adminStore.isAuthenticated` + valid token |
-| `dataConsumerAuth.js` | `/data/*` — same as admin but enforces `role === 'data_consumer'` |
 | `companyAuth.js` | `/[domain]/services/*` — requires `companyStore.isLoggedIn` |
 | `pharmacy.js` | `[pharmacy]` routes — resolves slug → ID, sets pharmacy + cart context |
 | `admin.js` | Pharmacy-level admin check (separate from platform admin) |
@@ -102,7 +101,6 @@ Runs on `app:created`. Rehydrates all stores from localStorage, initializes auth
 - `/admin/login` — TOTP/WebAuthn MFA login (branches on `response.mfa_method`)
 - `/[domain]/services/*` — company portal for pharmacy staff (requires `companyAuth` middleware)
 - `/customer/*` — customer account pages
-- `/data/*` — data consumer reports (requires `dataConsumerAuth` middleware)
 - `/jobs` — job board
 
 ### Token storage in localStorage

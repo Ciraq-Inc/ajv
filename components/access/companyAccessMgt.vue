@@ -154,6 +154,15 @@
               </td>
               <td>
                 <div class="actions">
+                  <button
+                    v-if="key.is_active"
+                    @click="openExtendModal(key)"
+                    :class="['btn-extend', { 'is-expired': isExpired(key.expires_at) }]"
+                    title="Extend expiration"
+                  >
+                    <ClockIcon class="icon-xs" />
+                    Extend Expiry
+                  </button>
                   <button 
                     @click="confirmDeactivate(key)" 
                     class="btn-icon delete"
@@ -310,6 +319,56 @@
       </div>
     </div>
 
+    <!-- Extend Expiration Modal -->
+    <div v-if="extendingKey" class="modal-overlay" @click.self="extendingKey = null">
+      <div class="modal modal-sm">
+        <div class="modal-header">
+          <h2>Extend API Key Expiration</h2>
+          <button @click="extendingKey = null" class="close-btn">
+            <XMarkIcon class="icon-sm" />
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="extend-summary-card">
+            <div class="extend-summary-row">
+              <span class="extend-summary-label">API Key</span>
+              <strong>{{ extendingKey.key_name }}</strong>
+            </div>
+            <div class="extend-summary-row">
+              <span class="extend-summary-label">Current Expiration</span>
+              <span :class="{ 'expired-text': isExpired(extendingKey.expires_at) }">
+                {{ formatDate(extendingKey.expires_at) }}
+              </span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Quick Extend</label>
+            <div class="preset-grid">
+              <button type="button" class="preset-btn" :disabled="extending" @click="applyExtendPreset(30)">+30 days</button>
+              <button type="button" class="preset-btn" :disabled="extending" @click="applyExtendPreset(90)">+90 days</button>
+              <button type="button" class="preset-btn" :disabled="extending" @click="applyExtendPreset(365)">+1 year</button>
+              <button type="button" class="preset-btn" :disabled="extending" @click="clearExpiration">Never expires</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Or Pick a Specific Date</label>
+            <input v-model="extendDate" type="date" :min="minDate" class="form-input" />
+          </div>
+
+          <p v-if="extendError" class="warning-text">{{ extendError }}</p>
+
+          <div class="form-actions">
+            <button type="button" @click="extendingKey = null" class="btn-secondary">Cancel</button>
+            <button type="button" @click="submitExtendDate" class="btn-primary" :disabled="extending || !extendDate">
+              {{ extending ? 'Saving...' : 'Save Date' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Deactivate Confirmation Modal -->
     <div v-if="deactivatingKey" class="modal-overlay" @click.self="deactivatingKey = null">
       <div class="modal modal-sm">
@@ -391,6 +450,10 @@ const deleting = ref<boolean>(false)
 const showGenerateModal = ref<boolean>(false)
 const newGeneratedKey = ref<GeneratedKey | null>(null)
 const deactivatingKey = ref<ApiKey | null>(null)
+const extendingKey = ref<ApiKey | null>(null)
+const extendDate = ref<string>('')
+const extending = ref<boolean>(false)
+const extendError = ref<string>('')
 
 const keyForm = ref<{ key_name: string; expires_at: string }>({
   key_name: '',
@@ -521,6 +584,38 @@ const deactivateKey = async (): Promise<void> => {
   } finally {
     deleting.value = false
   }
+}
+
+const openExtendModal = (key: ApiKey): void => {
+  extendingKey.value = key
+  extendDate.value = ''
+  extendError.value = ''
+}
+
+const runExtend = async (payload: { expires_at?: string | null; extend_days?: number }): Promise<void> => {
+  if (!extendingKey.value || !selectedCompany.value) return
+  extending.value = true
+  extendError.value = ''
+  try {
+    const response = await access.extendApiKeyExpiration(selectedCompany.value, extendingKey.value.id, payload)
+    if (response.success) {
+      extendingKey.value = null
+      await loadApiKeys()
+    } else {
+      extendError.value = response.message ?? 'Failed to extend API key expiration'
+    }
+  } catch (err) {
+    extendError.value = err instanceof Error ? err.message : 'Failed to extend API key expiration'
+  } finally {
+    extending.value = false
+  }
+}
+
+const applyExtendPreset = (days: number): Promise<void> => runExtend({ extend_days: days })
+const clearExpiration = (): Promise<void> => runExtend({ expires_at: null })
+const submitExtendDate = (): Promise<void> | undefined => {
+  if (!extendDate.value) return
+  return runExtend({ expires_at: `${extendDate.value}T23:59:59.999Z` })
 }
 
 const closeGenerateModal = (): void => {
@@ -1383,4 +1478,17 @@ button:disabled {
     grid-template-columns: 1fr;
   }
 }
+.btn-extend { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 6px; border: 1px solid #c7d2fe; background: #eef2ff; color: #4338ca; font-size: 0.78rem; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background 0.15s, border-color 0.15s; }
+.btn-extend:hover { background: #e0e7ff; border-color: #818cf8; }
+.btn-extend.is-expired { border-color: #fcd34d; background: #fef3c7; color: #92400e; }
+.btn-extend.is-expired:hover { background: #fde68a; border-color: #f59e0b; }
+.icon-xs { width: 14px; height: 14px; flex-shrink: 0; }
+.extend-summary-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; margin-bottom: 18px; display: flex; flex-direction: column; gap: 8px; }
+.extend-summary-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 0.875rem; color: #1e293b; }
+.extend-summary-label { color: #64748b; font-size: 0.8rem; font-weight: 500; }
+.expired-text { color: #dc2626; font-weight: 600; }
+.preset-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+.preset-btn { padding: 9px 12px; border: 1px solid #d1d5db; border-radius: 8px; background: #ffffff; color: #1f2937; font-size: 0.84rem; font-weight: 600; cursor: pointer; text-align: center; transition: background 0.15s, border-color 0.15s; }
+.preset-btn:hover:not(:disabled) { background: #eef2ff; border-color: #6366f1; color: #4338ca; }
+.preset-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 </style>

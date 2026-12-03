@@ -30,7 +30,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { ArrowRightOnRectangleIcon } from '@heroicons/vue/24/outline'
-import { useAdminStore } from '~/stores/admin'
+import { useDataConsumerStore } from '~/stores/dataConsumer'
 
 definePageMeta({
   layout: 'dataconsumer',
@@ -44,7 +44,7 @@ interface AdminWithName {
   [key: string]: unknown
 }
 
-const adminStore = useAdminStore()
+const adminStore = useDataConsumerStore()
 
 const admin = computed<AdminWithName>(() => (adminStore.getAdmin as AdminWithName | null) ?? {})
 
@@ -67,7 +67,7 @@ const adminInitials = computed<string>(() => {
 const handleLogout = async (): Promise<void> => {
   if (confirm('Are you sure you want to logout?')) {
     adminStore.logout()
-    await navigateTo('/admin/login')
+    await navigateTo('/login')
   }
 }
 </script>

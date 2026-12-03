@@ -75,7 +75,7 @@ describe('admin sidebar follows the role floors', () => {
   it('links every page the sidebar offers, so no entry is lost to a missing floor', async () => {
     await openAs('super_admin')
 
-    expect(links().filter((href) => href?.startsWith('/admin/'))).toHaveLength(23)
+    expect(links().filter((href) => href?.startsWith('/admin/'))).toHaveLength(24)
   })
 
   it('hides pages above an admin from an admin', async () => {

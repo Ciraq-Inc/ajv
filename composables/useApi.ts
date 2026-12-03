@@ -504,6 +504,17 @@ export const useApi = (): ApiInstance => {
       ...(options as RequestInit),
     })
 
+  const patch = <T = unknown>(
+    endpoint: string,
+    data?: unknown,
+    options: MutationOptions = {},
+  ): Promise<ApiEnvelope<T>> =>
+    apiRequest<T>(endpoint, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+      ...(options as RequestInit),
+    })
+
   const del = <T = unknown>(endpoint: string, options: MutationOptions = {}): Promise<ApiEnvelope<T>> =>
     apiRequest<T>(endpoint, { method: 'DELETE', ...(options as RequestInit) })
 
@@ -558,6 +569,7 @@ export const useApi = (): ApiInstance => {
     get,
     post,
     put,
+    patch,
     delete: del,
     request: apiRequest,
     getBlob,

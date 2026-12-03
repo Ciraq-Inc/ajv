@@ -23,6 +23,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "firebase": "^10.14.1",
+    "glisse-vue": "file:packages/glisse-vue",
     "libphonenumber-js": "^1.13.3",
     "motion-v": "^2.6.0",
     "nuxt": "^3.14.159",

@@ -3,7 +3,7 @@ import type { ApiInstance } from '../services/types'
 import { createAdminAccessService } from '../services/admin/accessService'
 import { createCompanyUsersService } from '../services/companyUsers/companyUsersService'
 
-const api = { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn(), request: vi.fn() }
+const api = { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn(), request: vi.fn() }
 const asApi = api as unknown as ApiInstance
 
 beforeEach(() => {
@@ -49,6 +49,11 @@ describe('admin access service', () => {
   it('reveals a key', async () => {
     await access().revealApiKey(5, 8)
     expect(api.get).toHaveBeenCalledWith('/api/companies/5/api-keys/8/reveal')
+  })
+
+  it('extends a key expiration', async () => {
+    await access().extendApiKeyExpiration(5, 8, { extend_days: 90 })
+    expect(api.patch).toHaveBeenCalledWith('/api/companies/5/api-keys/8/expiration', { extend_days: 90 })
   })
 
   it('lists the users of every company', async () => {

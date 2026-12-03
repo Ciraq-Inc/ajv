@@ -4,6 +4,7 @@
 
 const ROLE_RANK: Record<string, number> = {
   user: 1,
+  staff: 1, // users.userrole default: most pharmacy employees
   cashier: 1,
   assistant: 1,
   pharmacist: 2,
@@ -33,6 +34,7 @@ export const serviceSlugOf = (path: string): string => {
 
 export const canOpenServicePage = (role: unknown, slug: string): boolean => {
   if (ALWAYS_OPEN.has(slug)) return true
+  if (slug === 'till') return normalizeRole(role) !== 'third_party_poster' && companyRoleRank(role) > 0
   if (normalizeRole(role) === 'third_party_poster') return POSTER_PAGES.has(slug)
   if (MANAGER_PAGES.has(slug)) return companyRoleRank(role) >= ROLE_RANK.manager!
   return true

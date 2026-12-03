@@ -175,7 +175,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { ChatBubbleLeftIcon, DocumentArrowDownIcon, ChartBarIcon } from '@heroicons/vue/24/outline'
-import { createReportsExportService } from '~/services/analytics/reportsExportService'
+import { createReportsExportService } from '~/services/reports'
 
 definePageMeta({
   layout: 'dataconsumer',
