@@ -9,6 +9,7 @@ export const ADMIN_PAGE_FLOORS: Record<string, AdminPageFloor> = {
   '/admin/clearance-sale': null,
   '/admin/customers': 'order_processor',
   '/admin/data': null,
+  '/admin/data-requests': 'admin',
   '/admin/developers': 'auditor',
   '/admin/discounts': 'auditor',
   '/admin/fee-schedules': 'super_admin',

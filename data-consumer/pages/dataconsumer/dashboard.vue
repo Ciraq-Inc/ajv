@@ -3,9 +3,30 @@
     <div>
       <h1 class="text-3xl font-bold tracking-tight text-slate-900 m-0">Welcome, {{ adminName }}</h1>
       <p class="mt-1.5 text-sm text-slate-600">
-        Access quarterly pharmacy analytics, filter by period, and export reports.
+        Access quarterly pharmacy analytics, request datasets, and download fulfilled files.
       </p>
     </div>
+
+    <Glass
+      v-if="readyCount > 0"
+      class="dc-info-card"
+      variant="regular"
+      tint="rgba(16, 185, 129, 0.12)"
+    >
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-base font-semibold text-emerald-900 m-0">
+            {{ readyCount }} {{ readyCount === 1 ? 'dataset is' : 'datasets are' }} ready to download
+          </h2>
+          <p class="mt-1 text-sm text-emerald-800 m-0">
+            Your requested data has been prepared and uploaded for you.
+          </p>
+        </div>
+        <Button variant="filled" @click="navigateTo('/dataconsumer/requests')">
+          View &amp; Download
+        </Button>
+      </div>
+    </Glass>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
       <NuxtLink to="/dataconsumer/sales-reports" class="no-underline text-inherit block">
@@ -63,15 +84,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import {
   ArrowRightIcon,
   ChartBarIcon,
   DocumentChartBarIcon,
   InformationCircleIcon,
 } from '@heroicons/vue/24/outline';
-import { Glass } from 'glisse-vue';
+import { Button, Glass } from 'glisse-vue';
 import { useDataConsumerStore } from '~/stores/dataConsumer';
+import { createDataRequestsService } from '~/services/dataRequests';
 
 definePageMeta({
   layout: 'dataconsumer',
@@ -79,10 +101,23 @@ definePageMeta({
 });
 
 const store = useDataConsumerStore();
+const requestsService = createDataRequestsService(useApi());
+const readyCount = ref(0);
 
 const adminName = computed<string>(() => {
   const user = store.getAdmin;
   return user?.fname || user?.username || 'User';
+});
+
+onMounted(async () => {
+  try {
+    const res = await requestsService.listRequests();
+    if (Array.isArray(res.data)) {
+      readyCount.value = res.data.filter((r) => r.status === 'ready').length;
+    }
+  } catch {
+    // non-fatal
+  }
 });
 </script>
 

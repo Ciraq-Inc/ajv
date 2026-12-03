@@ -52,6 +52,11 @@
               <DocumentChartBarIcon class="w-5 h-5 shrink-0" aria-hidden="true" />
               <span v-if="isSidebarExpanded">Purchase Reports</span>
             </NuxtLink>
+
+            <NuxtLink to="/dataconsumer/requests" class="dc-nav-item" active-class="is-active">
+              <InboxArrowDownIcon class="w-5 h-5 shrink-0" aria-hidden="true" />
+              <span v-if="isSidebarExpanded">My Requests</span>
+            </NuxtLink>
           </div>
 
           <div class="dc-nav-group dc-nav-footer">
@@ -132,6 +137,7 @@ import {
   ChevronLeftIcon,
   DocumentChartBarIcon,
   HomeIcon,
+  InboxArrowDownIcon,
   UserIcon,
 } from '@heroicons/vue/24/outline';
 import { Button, Dialog, Glass } from 'glisse-vue';
