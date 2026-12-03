@@ -133,6 +133,74 @@
       </label>
     </div>
 
+    <!-- Bulk Select Bar -->
+    <Glass
+      v-if="quarterlyData && !quarterlyLoading && quarterlyPharmacies.length > 0"
+      class="dc-bulk-bar"
+      variant="regular"
+    >
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="text-xs font-semibold uppercase tracking-wide text-slate-600">Bulk Select</span>
+          <SegmentedControl
+            v-model="bulkMatchMode"
+            :items="bulkMatchItems"
+            size="sm"
+          />
+          <div class="flex items-center gap-2">
+            <label for="bulk-min" class="text-xs font-medium text-slate-600 whitespace-nowrap">Min txns / quarter:</label>
+            <Input
+              id="bulk-min"
+              v-model="bulkMinInput"
+              type="number"
+              min="0"
+              size="sm"
+              class="w-28"
+            />
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <Button
+              v-for="preset in bulkPresets"
+              :key="preset.value"
+              size="sm"
+              :variant="bulkMinInput === preset.value ? 'filled' : 'glass'"
+              @click="bulkMinInput = preset.value"
+            >
+              {{ preset.label }}
+            </Button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span class="text-xs font-semibold text-indigo-700">
+            {{ matchingPharmacies.length }} {{ matchingPharmacies.length === 1 ? 'pharmacy' : 'pharmacies' }} match
+          </span>
+          <Button
+            variant="filled"
+            size="sm"
+            :disabled="matchingPharmacies.length === 0"
+            @click="applyBulkSelect(false)"
+          >
+            Select Matching
+          </Button>
+          <Button
+            size="sm"
+            :disabled="matchingPharmacies.length === 0"
+            @click="applyBulkSelect(true)"
+          >
+            Add Matching
+          </Button>
+          <Button
+            v-if="selectedCount > 0"
+            size="sm"
+            @click="clearSelection"
+          >
+            Clear ({{ selectedCount }})
+          </Button>
+        </div>
+      </div>
+    </Glass>
+
     <!-- Pharmacy Breakdown Table -->
     <Glass
       v-if="quarterlyData && !quarterlyLoading && filteredPharmacies.length > 0"
@@ -282,7 +350,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { ChatBubbleLeftIcon, ChartBarIcon, DocumentArrowDownIcon } from '@heroicons/vue/24/outline';
-import { Button, Checkbox, Glass, Modal, ModalAction, ModalClose, ModalHeader, ModalTitle, SearchField, Select, Spinner } from 'glisse-vue';
+import { Button, Checkbox, Glass, Input, Modal, ModalAction, ModalClose, ModalHeader, ModalTitle, SearchField, SegmentedControl, Select, Spinner } from 'glisse-vue';
 import { createReportsExportService } from '~/services/reports';
 import { createDataRequestsService } from '~/services/dataRequests';
 
@@ -370,6 +438,50 @@ const selectedQuarters = ref<Record<string, boolean>>({
 });
 
 const selectedPharmacies = ref<Record<string | number, boolean>>({});
+const bulkMatchMode = ref<'all' | 'any'>('all');
+const bulkMinInput = ref('2000');
+
+const bulkMatchItems = [
+  { value: 'all', label: 'All selected quarters' },
+  { value: 'any', label: 'Any selected quarter' },
+];
+
+const bulkPresets = [
+  { value: '1', label: '> 0' },
+  { value: '500', label: '≥ 500' },
+  { value: '1000', label: '≥ 1k' },
+  { value: '2000', label: '≥ 2k' },
+  { value: '5000', label: '≥ 5k' },
+];
+
+const activeQuarterKeys = computed<Array<'q1' | 'q2' | 'q3' | 'q4'>>(() =>
+  (['q1', 'q2', 'q3', 'q4'] as const).filter((k) => selectedQuarters.value[k])
+);
+
+const matchingPharmacies = computed<PharmacyQuarterRow[]>(() => {
+  const keys = activeQuarterKeys.value;
+  if (keys.length === 0) return [];
+  const minVal = Math.max(0, Number(bulkMinInput.value) || 0);
+  return filteredPharmacies.value.filter((p) => {
+    const counts = keys.map((k) => Number(p[`${k}_transactions`] ?? 0));
+    return bulkMatchMode.value === 'all'
+      ? counts.every((c) => c >= minVal)
+      : counts.some((c) => c >= minVal);
+  });
+});
+
+const applyBulkSelect = (append: boolean): void => {
+  if (!append) {
+    selectedPharmacies.value = {};
+  }
+  matchingPharmacies.value.forEach((p) => {
+    selectedPharmacies.value[p.company_id] = true;
+  });
+};
+
+const clearSelection = (): void => {
+  selectedPharmacies.value = {};
+};
 
 const filteredPharmacies = computed<PharmacyQuarterRow[]>(() => {
   const q = pharmacySearch.value.trim().toLowerCase();
@@ -566,7 +678,8 @@ onMounted(() => { void fetchQuarterlyData(); });
 </script>
 
 <style scoped>
-.dc-filter-bar {
+.dc-filter-bar,
+.dc-bulk-bar {
   border-radius: 22px;
   padding: 18px 20px;
 }
