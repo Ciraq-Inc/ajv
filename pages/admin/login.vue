@@ -321,7 +321,11 @@ const pendingUsername = ref<string>('');
 // Check if already logged in
 onMounted(() => {
   if (adminStore.isAuthenticated) {
-    void navigateTo('/admin/data');
+    if (adminStore.getRole === 'data_consumer') {
+      window.location.assign('https://data.medsgh.com');
+    } else {
+      void navigateTo('/admin/data');
+    }
   }
 });
 
@@ -355,6 +359,10 @@ const redirectAfterLogin = (): void => {
   successMessage.value = message;
 
   setTimeout(() => {
+    if (adminStore.getRole === 'data_consumer') {
+      window.location.assign('https://data.medsgh.com');
+      return;
+    }
     const intendedRoute = safeInternalPath(localStorage.getItem('adminIntendedRoute'));
     localStorage.removeItem('adminIntendedRoute');
     if (intendedRoute) {

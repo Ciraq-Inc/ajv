@@ -174,6 +174,11 @@ export default defineNuxtConfig({
 
   routeRules: {
     "/**": { prerender: false },
+    "/dataconsumer": { redirect: { to: "https://data.medsgh.com/dataconsumer/dashboard", statusCode: 302 } },
+    "/dataconsumer/dashboard": { redirect: { to: "https://data.medsgh.com/dataconsumer/dashboard", statusCode: 302 } },
+    "/dataconsumer/sales-reports": { redirect: { to: "https://data.medsgh.com/dataconsumer/sales-reports", statusCode: 302 } },
+    "/dataconsumer/purchase-reports": { redirect: { to: "https://data.medsgh.com/dataconsumer/purchase-reports", statusCode: 302 } },
+    "/dataconsumer/profile": { redirect: { to: "https://data.medsgh.com/dataconsumer/profile", statusCode: 302 } },
   },
 
   // Runtime configuration for API endpoints

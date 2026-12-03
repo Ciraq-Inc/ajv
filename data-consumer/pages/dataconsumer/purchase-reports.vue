@@ -6,7 +6,7 @@
 </template>
 
 <script setup lang="ts">
-import { useAdminStore } from '~/stores/admin'
+import { useDataConsumerStore } from '~/stores/dataConsumer'
 
 definePageMeta({
   layout: 'dataconsumer',
@@ -14,7 +14,7 @@ definePageMeta({
 })
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-const adminStore = useAdminStore()
+const adminStore = useDataConsumerStore()
 </script>
 
 <style scoped>

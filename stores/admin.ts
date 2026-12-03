@@ -97,7 +97,7 @@ export const useAdminStore = defineStore('admin', {
 
     getDashboardRoute: (state): string => {
       if (state.admin?.role === 'data_consumer') {
-        return '/dataconsumer/dashboard';
+        return 'https://data.medsgh.com';
       }
       return '/admin/data';
     },

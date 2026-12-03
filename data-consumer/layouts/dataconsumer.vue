@@ -108,10 +108,9 @@ import {
   ArrowRightOnRectangleIcon,
   HomeIcon,
 } from '@heroicons/vue/24/outline';
-import { useAdminStore } from '~/stores/admin';
+import { useDataConsumerStore } from '~/stores/dataConsumer';
 
-const adminStore = useAdminStore();
-const router = useRouter();
+const adminStore = useDataConsumerStore();
 
 // State
 const isReady = ref(false);
@@ -141,7 +140,7 @@ const toggleSidebar = () => {
 
 const handleLogout = async () => {
   adminStore.logout();
-  navigateTo('/admin/login');
+  await navigateTo('/login');
 };
 
 // Lifecycle
