@@ -33,7 +33,10 @@ export const createAdminDataRequestsService = (api: ApiInstance) => ({
   fulfill(id: number, file: File): Promise<{ success: boolean; data: AdminDataRequestRow }> {
     const formData = new FormData();
     formData.append('file', file);
-    return api.post(`/api/admin/data-requests/${id}/fulfill`, formData);
+    return api.request(`/api/admin/data-requests/${id}/fulfill`, {
+      method: 'POST',
+      body: formData,
+    });
   },
   reject(id: number, reason: string): Promise<{ success: boolean; data: AdminDataRequestRow }> {
     return api.post(`/api/admin/data-requests/${id}/reject`, { reason });
