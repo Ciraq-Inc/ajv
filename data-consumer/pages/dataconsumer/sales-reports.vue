@@ -7,41 +7,44 @@
 
     <!-- Glass Filter Bar -->
     <Glass class="dc-filter-bar" variant="regular">
-      <div class="flex flex-col lg:flex-row lg:items-end gap-4">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
+      <div class="flex flex-col lg:flex-row lg:items-end gap-3">
+        <div class="grid grid-cols-2 lg:grid-cols-3 gap-2.5 flex-1">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1.5 uppercase tracking-wide">Year</label>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1 uppercase tracking-wide">Year</label>
             <Select
               v-model="quarterlyFilters.year"
               :items="yearItems"
+              size="sm"
               class="w-full"
               @update:model-value="fetchQuarterlyData(false)"
             />
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1.5 uppercase tracking-wide">Date Field</label>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1 uppercase tracking-wide">Date Field</label>
             <Select
               v-model="quarterlyFilters.date_field"
               :items="dateFieldItems"
+              size="sm"
               class="w-full"
               @update:model-value="fetchQuarterlyData(false)"
             />
           </div>
 
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1.5 uppercase tracking-wide">Filter Pharmacy</label>
+          <div class="col-span-2 lg:col-span-1">
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1 uppercase tracking-wide">Filter Pharmacy</label>
             <SearchField
               v-model="pharmacySearch"
               placeholder="Search ID…"
+              size="sm"
               class="w-full"
             />
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5">
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
           <Button
-            variant="filled"
+            size="sm"
             :loading="quarterlyLoading"
             :disabled="quarterlyLoading"
             @click="fetchQuarterlyData(true)"
@@ -50,17 +53,16 @@
           </Button>
 
           <Button
+            variant="filled"
+            size="sm"
             :disabled="!canSendWhatsApp"
-            title="Send quarterly report request via WhatsApp"
-            @click="sendViaWhatsApp"
+            @click="openRequestModal"
           >
-            <template #icon>
-              <ChatBubbleLeftIcon class="w-4 h-4" />
-            </template>
-            WhatsApp
+            Request Data
           </Button>
 
           <Button
+            size="sm"
             :disabled="!canExport"
             @click="exportQuarterlyToCSV"
           >
@@ -71,11 +73,15 @@
           </Button>
 
           <Button
-            variant="filled"
+            size="sm"
             :disabled="!canSendWhatsApp"
-            @click="openRequestModal"
+            title="Send quarterly report request via WhatsApp"
+            @click="sendViaWhatsApp"
           >
-            Request Data
+            <template #icon>
+              <ChatBubbleLeftIcon class="w-4 h-4" />
+            </template>
+            WhatsApp
           </Button>
         </div>
       </div>
@@ -139,23 +145,34 @@
       class="dc-bulk-bar"
       variant="regular"
     >
-      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-        <div class="flex flex-wrap items-center gap-3">
-          <span class="text-xs font-semibold uppercase tracking-wide text-slate-600">Bulk Select</span>
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="text-xs font-semibold uppercase tracking-wide text-slate-700">Bulk Select</span>
+          <span class="rounded-full bg-indigo-500/15 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
+            {{ matchingPharmacies.length }} match
+          </span>
+        </div>
+        <Button size="sm" @click="bulkOpen = !bulkOpen">
+          {{ bulkOpen ? 'Hide' : 'Options' }}
+        </Button>
+      </div>
+
+      <div v-if="bulkOpen" class="mt-3 pt-3 border-t border-slate-900/10 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5">
           <SegmentedControl
             v-model="bulkMatchMode"
             :items="bulkMatchItems"
             size="sm"
           />
-          <div class="flex items-center gap-2">
-            <label for="bulk-min" class="text-xs font-medium text-slate-600 whitespace-nowrap">Min txns / quarter:</label>
+          <div class="flex items-center gap-1.5">
+            <label for="bulk-min" class="text-xs font-medium text-slate-600 whitespace-nowrap">Min:</label>
             <Input
               id="bulk-min"
               v-model="bulkMinInput"
               type="number"
               min="0"
               size="sm"
-              class="w-28"
+              class="w-24"
             />
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
@@ -171,24 +188,21 @@
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5">
-          <span class="text-xs font-semibold text-indigo-700">
-            {{ matchingPharmacies.length }} {{ matchingPharmacies.length === 1 ? 'pharmacy' : 'pharmacies' }} match
-          </span>
+        <div class="flex flex-wrap items-center gap-2">
           <Button
             variant="filled"
             size="sm"
             :disabled="matchingPharmacies.length === 0"
             @click="applyBulkSelect(false)"
           >
-            Select Matching
+            Select ({{ matchingPharmacies.length }})
           </Button>
           <Button
             size="sm"
             :disabled="matchingPharmacies.length === 0"
             @click="applyBulkSelect(true)"
           >
-            Add Matching
+            Add
           </Button>
           <Button
             v-if="selectedCount > 0"
@@ -438,12 +452,13 @@ const selectedQuarters = ref<Record<string, boolean>>({
 });
 
 const selectedPharmacies = ref<Record<string | number, boolean>>({});
+const bulkOpen = ref(false);
 const bulkMatchMode = ref<'all' | 'any'>('all');
 const bulkMinInput = ref('2000');
 
 const bulkMatchItems = [
-  { value: 'all', label: 'All selected quarters' },
-  { value: 'any', label: 'Any selected quarter' },
+  { value: 'all', label: 'All Qs' },
+  { value: 'any', label: 'Any Q' },
 ];
 
 const bulkPresets = [
@@ -674,14 +689,17 @@ const submitDataRequest = async (): Promise<void> => {
   }
 };
 
-onMounted(() => { void fetchQuarterlyData(); });
+onMounted(() => {
+  if (window.innerWidth >= 768) bulkOpen.value = true;
+  void fetchQuarterlyData();
+});
 </script>
 
 <style scoped>
 .dc-filter-bar,
 .dc-bulk-bar {
-  border-radius: 22px;
-  padding: 18px 20px;
+  border-radius: 20px;
+  padding: 14px 16px;
 }
 
 .dc-error-banner {
