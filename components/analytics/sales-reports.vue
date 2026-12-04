@@ -479,43 +479,6 @@
       </div>
     </div>
 
-    <!-- Column Selector Modal -->
-    <div v-if="showColumnSelector" class="fixed inset-0 bg-gray-900/50 backdrop-blur-sm overflow-y-auto z-50 flex items-start justify-center pt-16" @click="showColumnSelector = false">
-      <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl mx-4 p-6 mb-8" @click.stop>
-        <div class="flex justify-between items-center mb-5">
-          <div>
-            <h3 class="text-base font-semibold text-gray-900">Select Columns to Export</h3>
-            <p class="text-xs text-gray-500 mt-0.5">
-              {{ selectedCompanyIds.length > 0 ? `Scope: ${selectedCompanyIds.length} selected pharmacy(ies)` : 'Scope: All pharmacies' }}
-            </p>
-          </div>
-          <button @click="showColumnSelector = false" class="p-2 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors" aria-label="Close modal">
-            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-          </button>
-        </div>
-
-        <div class="flex gap-2 mb-4">
-          <button @click="availableColumns.forEach(col => col.selected = true)" class="h-8 px-3 text-sm bg-indigo-50 text-indigo-700 rounded-lg hover:bg-indigo-100 transition-colors">Select All</button>
-          <button @click="availableColumns.forEach(col => col.selected = false)" class="h-8 px-3 text-sm bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors">Deselect All</button>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2 max-h-80 overflow-y-auto rounded-xl border border-gray-100 p-3">
-          <label v-for="column in availableColumns" :key="column.key" class="flex items-center gap-2 p-2 hover:bg-gray-50 rounded-lg cursor-pointer">
-            <input type="checkbox" v-model="column.selected" class="w-4 h-4 text-indigo-600 rounded focus:ring-2 focus:ring-indigo-500" />
-            <span class="text-sm text-gray-700">{{ column.label }}</span>
-          </label>
-        </div>
-
-        <div class="flex justify-end gap-3 mt-5 pt-4 border-t border-gray-100">
-          <button @click="showColumnSelector = false" :disabled="exportingRaw" class="h-9 px-4 border border-gray-300 bg-white text-gray-700 rounded-lg hover:bg-gray-50 text-sm font-medium transition-colors disabled:opacity-50">Cancel</button>
-          <button @click="exportRawDataCSV" :disabled="!availableColumns.some(col => col.selected) || exportingRaw" class="h-9 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2">
-            <svg v-if="exportingRaw" class="animate-spin w-4 h-4 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
-            {{ exportingRaw ? 'Exporting…' : 'Export Selected Columns' }}
-          </button>
-        </div>
-      </div>
-    </div>
-
     <!-- Company Details Modal -->
     <div v-if="showCompanyModal" class="fixed inset-0 bg-gray-900/50 backdrop-blur-sm overflow-y-auto z-50 flex items-start justify-center pt-16" @click="showCompanyModal = false">
       <div class="bg-white rounded-2xl shadow-xl w-full max-w-4xl mx-4 p-6 mb-8" @click.stop>
@@ -1076,6 +1039,48 @@
           <ChartBarIcon class="w-12 h-12 text-gray-400" />
         </div>
         <p class="text-gray-600">Click "Refresh" to load quarterly reports</p>
+      </div>
+    </div>
+
+    <!-- Column Selector Modal (shared across Sales Items Analysis & Quarterly Reports) -->
+    <div v-if="showColumnSelector" class="fixed inset-0 bg-gray-900/50 backdrop-blur-sm overflow-y-auto z-50 flex items-start justify-center pt-16" @click="showColumnSelector = false">
+      <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl mx-4 p-6 mb-8" @click.stop>
+        <div class="flex justify-between items-center mb-5">
+          <div>
+            <h3 class="text-base font-semibold text-gray-900">Select Columns to Export</h3>
+            <p class="text-xs text-gray-500 mt-0.5">
+              <template v-if="rawExportSource === 'quarterly'">
+                Scope: {{ selectedQuarterlyIds.length }} selected pharmacy(ies) · {{ quarterlyFilters.year }} ({{ getSelectedQuartersText() }})
+              </template>
+              <template v-else>
+                {{ selectedCompanyIds.length > 0 ? `Scope: ${selectedCompanyIds.length} selected pharmacy(ies)` : 'Scope: All pharmacies' }}
+              </template>
+            </p>
+          </div>
+          <button @click="showColumnSelector = false" class="p-2 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors" aria-label="Close modal">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        <div class="flex gap-2 mb-4">
+          <button @click="availableColumns.forEach(col => col.selected = true)" class="h-8 px-3 text-sm bg-indigo-50 text-indigo-700 rounded-lg hover:bg-indigo-100 transition-colors">Select All</button>
+          <button @click="availableColumns.forEach(col => col.selected = false)" class="h-8 px-3 text-sm bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors">Deselect All</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 max-h-80 overflow-y-auto rounded-xl border border-gray-100 p-3">
+          <label v-for="column in availableColumns" :key="column.key" class="flex items-center gap-2 p-2 hover:bg-gray-50 rounded-lg cursor-pointer">
+            <input type="checkbox" v-model="column.selected" class="w-4 h-4 text-indigo-600 rounded focus:ring-2 focus:ring-indigo-500" />
+            <span class="text-sm text-gray-700">{{ column.label }}</span>
+          </label>
+        </div>
+
+        <div class="flex justify-end gap-3 mt-5 pt-4 border-t border-gray-100">
+          <button @click="showColumnSelector = false" :disabled="exportingRaw" class="h-9 px-4 border border-gray-300 bg-white text-gray-700 rounded-lg hover:bg-gray-50 text-sm font-medium transition-colors disabled:opacity-50">Cancel</button>
+          <button @click="exportRawDataCSV" :disabled="!availableColumns.some(col => col.selected) || exportingRaw" class="h-9 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2">
+            <svg v-if="exportingRaw" class="animate-spin w-4 h-4 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+            {{ exportingRaw ? 'Exporting…' : 'Export Selected Columns' }}
+          </button>
+        </div>
       </div>
     </div>
 
