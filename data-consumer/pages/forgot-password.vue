@@ -1,7 +1,7 @@
 <template>
   <main class="dc-auth-shell">
     <Glass class="dc-auth-card" variant="regular">
-      <div class="dc-brand-badge" aria-hidden="true">M</div>
+      <img src="/rig-mark.svg" alt="Rigel" class="dc-brand-logo" />
       <p class="dc-eyebrow">MEDSGH ANALYTICS</p>
       <h1 class="text-2xl font-bold tracking-tight text-slate-900 m-0">Forgot your password?</h1>
       <p class="mt-2 text-sm leading-6 text-slate-600">

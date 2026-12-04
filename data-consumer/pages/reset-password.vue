@@ -1,7 +1,7 @@
 <template>
   <main class="dc-auth-shell">
     <Glass class="dc-auth-card" variant="regular">
-      <div class="dc-brand-badge" aria-hidden="true">M</div>
+      <img src="/rig-mark.svg" alt="Rigel" class="dc-brand-logo" />
       <p class="dc-eyebrow">MEDSGH ANALYTICS</p>
 
       <template v-if="state === 'done'">
