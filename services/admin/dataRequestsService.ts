@@ -23,6 +23,8 @@ export interface AdminDataRequestRow {
   fulfilled_at?: string | null;
   rejection_reason?: string | null;
   generation_error?: string | null;
+  generation_progress?: number | null;
+  generation_stage?: string | null;
   created_at: string;
 }
 

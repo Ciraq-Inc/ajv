@@ -143,22 +143,35 @@
 
         <div
           v-if="item.status === 'in_progress' && !item.generation_error"
-          class="flex items-center gap-2.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs text-indigo-800"
+          class="space-y-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 py-2.5 text-xs text-indigo-900"
           role="status"
         >
-          <svg
-            class="h-4 w-4 shrink-0 animate-spin text-indigo-600"
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
-            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-          </svg>
-          <span>
-            Preparing raw data &amp; summary… Depending on the size of the data, this might take a while.
-          </span>
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 font-medium">
+              <svg
+                class="h-4 w-4 shrink-0 animate-spin text-indigo-600"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+              </svg>
+              <span>
+                {{ item.generation_stage || 'Preparing raw data & summary… Depending on the size of the data, this might take a while.' }}
+              </span>
+            </div>
+            <span v-if="typeof item.generation_progress === 'number'" class="font-semibold tabular-nums text-indigo-700">
+              {{ item.generation_progress }}%
+            </span>
+          </div>
+          <div class="h-2 w-full overflow-hidden rounded-full bg-indigo-100">
+            <div
+              class="h-full rounded-full bg-indigo-600 transition-all duration-500"
+              :style="{ width: `${typeof item.generation_progress === 'number' ? Math.max(4, item.generation_progress) : 15}%` }"
+            />
+          </div>
         </div>
 
         <p v-if="item.generation_error" class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
@@ -339,7 +352,7 @@ const syncPolling = (): void => {
   if (hasInProgress && !pollTimer) {
     pollTimer = setInterval(() => {
       void loadRequests(true);
-    }, 4000);
+    }, 2000);
   } else if (!hasInProgress && pollTimer) {
     clearInterval(pollTimer);
     pollTimer = null;

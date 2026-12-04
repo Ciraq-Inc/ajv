@@ -1,4 +1,4 @@
-import type { ApiInstance } from '~/composables/useApi';
+import type { ApiInstance, DownloadProgress } from '~/composables/useApi';
 
 export interface DataRequestPharmacy {
   company_id: number | string;
@@ -43,10 +43,15 @@ export const createDataRequestsService = (api: ApiInstance) => ({
   async downloadRequest(
     id: number,
     fileName?: string | null,
-    kind: 'raw' | 'summary' = 'raw'
+    kind: 'raw' | 'summary' = 'raw',
+    onProgress?: (progress: DownloadProgress) => void,
+    fallbackTotalBytes?: number | null
   ): Promise<void> {
     const query = kind === 'summary' ? '?kind=summary' : '';
-    const blob = await api.getBlob(`/api/data-consumer/requests/${id}/download${query}`);
+    const blob = await api.getBlob(`/api/data-consumer/requests/${id}/download${query}`, undefined, {
+      onProgress,
+      fallbackTotalBytes,
+    });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;

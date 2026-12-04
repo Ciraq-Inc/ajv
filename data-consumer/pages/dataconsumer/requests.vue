@@ -125,6 +125,21 @@
             </span>
           </div>
         </div>
+
+        <div
+          v-if="downloadingKey && downloadingKey.startsWith(`${reqItem.id}-`) && downloadProgress"
+          class="mt-3 pt-3 border-t border-slate-200/70 space-y-1.5"
+        >
+          <div class="flex items-center justify-between text-xs text-slate-600 font-medium">
+            <span>Downloading {{ downloadingKey.endsWith('-summary') ? 'Summary' : 'Raw Data' }}…</span>
+            <span class="tabular-nums">
+              <template v-if="downloadProgress.percent !== null">{{ downloadProgress.percent }}% · </template>
+              {{ formatSize(downloadProgress.loaded) }}
+              <template v-if="downloadProgress.total"> / {{ formatSize(downloadProgress.total) }}</template>
+            </span>
+          </div>
+          <Progress :value="downloadProgress.percent ?? 0" :max="100" />
+        </div>
       </Glass>
     </div>
   </div>
@@ -133,7 +148,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { ArrowDownTrayIcon, InboxArrowDownIcon } from '@heroicons/vue/24/outline';
-import { Button, Glass, Spinner } from 'glisse-vue';
+import { Button, Glass, Progress, Spinner } from 'glisse-vue';
+import type { DownloadProgress } from '~/composables/useApi';
 import { createDataRequestsService, type DataRequestRow } from '~/services/dataRequests';
 
 definePageMeta({
@@ -146,6 +162,7 @@ const requests = ref<DataRequestRow[]>([]);
 const loading = ref(true);
 const error = ref('');
 const downloadingKey = ref<string | null>(null);
+const downloadProgress = ref<DownloadProgress | null>(null);
 
 const statusLabel = (status: DataRequestRow['status']): string => {
   switch (status) {
@@ -185,14 +202,19 @@ const loadRequests = async (): Promise<void> => {
 
 const handleDownload = async (item: DataRequestRow, kind: 'raw' | 'summary' = 'raw'): Promise<void> => {
   downloadingKey.value = `${item.id}-${kind}`;
+  downloadProgress.value = { loaded: 0, total: kind === 'summary' ? (item.summary_file_size ?? null) : (item.file_size ?? null), percent: 0 };
   error.value = '';
   try {
     const fileName = kind === 'summary' ? item.summary_file_name : item.file_name;
-    await service.downloadRequest(item.id, fileName, kind);
+    const expectedSize = kind === 'summary' ? item.summary_file_size : item.file_size;
+    await service.downloadRequest(item.id, fileName, kind, (progress) => {
+      downloadProgress.value = progress;
+    }, expectedSize);
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'Failed to download file';
   } finally {
     downloadingKey.value = null;
+    downloadProgress.value = null;
   }
 };
 

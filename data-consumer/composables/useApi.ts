@@ -3,10 +3,21 @@ type RequestOptions = {
   body?: unknown;
 };
 
+export type DownloadProgress = {
+  loaded: number;
+  total: number | null;
+  percent: number | null;
+};
+
+export type BlobProgressOptions = {
+  onProgress?: (progress: DownloadProgress) => void;
+  fallbackTotalBytes?: number | null;
+};
+
 export type ApiInstance = {
   get: (path: string, options?: RequestOptions) => Promise<any>;
   post: (path: string, body?: unknown) => Promise<any>;
-  getBlob: (path: string, options?: RequestOptions) => Promise<Blob>;
+  getBlob: (path: string, options?: RequestOptions, progressOptions?: BlobProgressOptions) => Promise<Blob>;
 };
 
 export class ApiError extends Error {
@@ -47,7 +58,13 @@ export const useApi = (): ApiInstance => {
     return refreshPromise;
   };
 
-  const request = async (path: string, options: RequestOptions = {}, blob = false, retried = false): Promise<any> => {
+  const request = async (
+    path: string,
+    options: RequestOptions = {},
+    blob = false,
+    retried = false,
+    progressOptions?: BlobProgressOptions
+  ): Promise<any> => {
     const query = new URLSearchParams();
     for (const [key, value] of Object.entries(options.params ?? {})) {
       if (value !== undefined && value !== '') query.set(key, String(value));
@@ -66,11 +83,39 @@ export const useApi = (): ApiInstance => {
 
     if (response.status === 401 && !retried && token && path !== '/api/auth/refresh') {
       const freshToken = await refreshSession();
-      if (freshToken) return request(path, options, blob, true);
+      if (freshToken) return request(path, options, blob, true, progressOptions);
     }
 
     if (blob) {
       if (!response.ok) throw new ApiError('Unable to download the report.', response.status);
+      const onProgress = progressOptions?.onProgress;
+      const reader = response.body?.getReader?.();
+      if (onProgress && reader) {
+        const headerLen = Number(response.headers.get('Content-Length') || 0);
+        const fallbackLen = Number(progressOptions?.fallbackTotalBytes || 0);
+        const total = headerLen > 0 ? headerLen : fallbackLen > 0 ? fallbackLen : null;
+        const chunks: Uint8Array[] = [];
+        let loaded = 0;
+        let lastEmit = 0;
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (value) {
+            chunks.push(value);
+            loaded += value.byteLength;
+            const now = Date.now();
+            if (now - lastEmit >= 80) {
+              lastEmit = now;
+              const percent = total ? Math.min(99, Math.round((loaded / total) * 100)) : null;
+              onProgress({ loaded, total, percent });
+            }
+          }
+        }
+        onProgress({ loaded, total: total || loaded, percent: 100 });
+        return new Blob(chunks, {
+          type: response.headers.get('Content-Type') || 'application/octet-stream',
+        });
+      }
       return response.blob();
     }
 
@@ -82,6 +127,6 @@ export const useApi = (): ApiInstance => {
   return {
     get: (path, options) => request(path, options),
     post: (path, body) => request(path, { body }),
-    getBlob: (path, options) => request(path, options, true),
+    getBlob: (path, options, progressOptions) => request(path, options, true, false, progressOptions),
   };
 };
