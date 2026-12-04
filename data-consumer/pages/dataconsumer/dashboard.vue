@@ -83,7 +83,6 @@
           v-for="item in readyRequests"
           :key="`ready-${item.id}`"
           variant="card"
-          tint="#16a34a"
           class="request-card request-card--ready"
         >
           <div class="request-row">
