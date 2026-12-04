@@ -160,7 +160,7 @@
                   class="btn-icon edit"
                   title="Edit"
                 >
-                  <PencilIcon />
+                  <PencilIcon class="w-5 h-5" />
                 </button>
                 <button 
                   @click="confirmDelete(admin)" 
@@ -168,7 +168,7 @@
                   title="Delete"
                   :disabled="admin.id === adminStore.admin?.id"
                 >
-                  <TrashIcon />
+                  <TrashIcon class="w-5 h-5" />
                 </button>
               </div>
             </td>
@@ -922,16 +922,18 @@ button:disabled {
   padding: 8px;
   border-radius: 8px;
   transition: all 0.2s;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
-.btn-icon svg {
-  width: 18px;
-  height: 18px;
+.btn-icon :deep(svg) {
+  width: 20px;
+  height: 20px;
   flex-shrink: 0;
 }
 
