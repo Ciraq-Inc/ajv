@@ -17,6 +17,8 @@ export interface DataRequestRow {
   status: 'pending' | 'in_progress' | 'ready' | 'rejected';
   file_name?: string | null;
   file_size?: number | null;
+  summary_file_name?: string | null;
+  summary_file_size?: number | null;
   fulfilled_at?: string | null;
   rejection_reason?: string | null;
   created_at: string;
@@ -38,12 +40,17 @@ export const createDataRequestsService = (api: ApiInstance) => ({
   createRequest(payload: CreateDataRequestInput): Promise<{ success: boolean; data: DataRequestRow }> {
     return api.post('/api/data-consumer/requests', payload);
   },
-  async downloadRequest(id: number, fileName?: string | null): Promise<void> {
-    const blob = await api.getBlob(`/api/data-consumer/requests/${id}/download`);
+  async downloadRequest(
+    id: number,
+    fileName?: string | null,
+    kind: 'raw' | 'summary' = 'raw'
+  ): Promise<void> {
+    const query = kind === 'summary' ? '?kind=summary' : '';
+    const blob = await api.getBlob(`/api/data-consumer/requests/${id}/download${query}`);
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = fileName || `data-request-${id}.csv`;
+    a.download = fileName || `data-request-${id}-${kind}.csv`;
     a.click();
     window.URL.revokeObjectURL(url);
   },

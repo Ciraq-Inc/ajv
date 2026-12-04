@@ -83,23 +83,39 @@
               <strong>Reason:</strong> {{ reqItem.rejection_reason }}
             </p>
             <p v-if="reqItem.status === 'ready' && reqItem.file_name" class="text-xs text-emerald-700 font-medium m-0">
-              File ready: {{ reqItem.file_name }}
+              Raw: {{ reqItem.file_name }}
               <span v-if="reqItem.file_size">({{ formatSize(reqItem.file_size) }})</span>
+              <span v-if="reqItem.summary_file_name">
+                · Summary: {{ reqItem.summary_file_name }}
+                <span v-if="reqItem.summary_file_size">({{ formatSize(reqItem.summary_file_size) }})</span>
+              </span>
             </p>
           </div>
 
-          <div class="flex items-center gap-2.5 shrink-0">
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
             <Button
-              v-if="reqItem.status === 'ready'"
-              variant="filled"
-              :loading="downloadingId === reqItem.id"
-              :disabled="downloadingId === reqItem.id"
-              @click="handleDownload(reqItem)"
+              v-if="reqItem.status === 'ready' && reqItem.summary_file_name"
+              variant="glass"
+              :loading="downloadingKey === `${reqItem.id}-summary`"
+              :disabled="downloadingKey === `${reqItem.id}-summary`"
+              @click="handleDownload(reqItem, 'summary')"
             >
               <template #icon>
                 <ArrowDownTrayIcon class="w-4 h-4" />
               </template>
-              {{ downloadingId === reqItem.id ? 'Downloading…' : 'Download' }}
+              {{ downloadingKey === `${reqItem.id}-summary` ? 'Downloading…' : 'Summary' }}
+            </Button>
+            <Button
+              v-if="reqItem.status === 'ready'"
+              variant="filled"
+              :loading="downloadingKey === `${reqItem.id}-raw`"
+              :disabled="downloadingKey === `${reqItem.id}-raw`"
+              @click="handleDownload(reqItem, 'raw')"
+            >
+              <template #icon>
+                <ArrowDownTrayIcon class="w-4 h-4" />
+              </template>
+              {{ downloadingKey === `${reqItem.id}-raw` ? 'Downloading…' : 'Raw Data' }}
             </Button>
             <span v-else-if="reqItem.status === 'pending'" class="text-xs font-medium text-slate-500">
               Awaiting preparation
@@ -129,7 +145,7 @@ const service = createDataRequestsService(useApi());
 const requests = ref<DataRequestRow[]>([]);
 const loading = ref(true);
 const error = ref('');
-const downloadingId = ref<number | null>(null);
+const downloadingKey = ref<string | null>(null);
 
 const statusLabel = (status: DataRequestRow['status']): string => {
   switch (status) {
@@ -167,15 +183,16 @@ const loadRequests = async (): Promise<void> => {
   }
 };
 
-const handleDownload = async (item: DataRequestRow): Promise<void> => {
-  downloadingId.value = item.id;
+const handleDownload = async (item: DataRequestRow, kind: 'raw' | 'summary' = 'raw'): Promise<void> => {
+  downloadingKey.value = `${item.id}-${kind}`;
   error.value = '';
   try {
-    await service.downloadRequest(item.id, item.file_name);
+    const fileName = kind === 'summary' ? item.summary_file_name : item.file_name;
+    await service.downloadRequest(item.id, fileName, kind);
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'Failed to download file';
   } finally {
-    downloadingId.value = null;
+    downloadingKey.value = null;
   }
 };
 

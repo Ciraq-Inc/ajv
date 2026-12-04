@@ -17,9 +17,12 @@ export interface AdminDataRequestRow {
   status: 'pending' | 'in_progress' | 'ready' | 'rejected';
   file_name?: string | null;
   file_size?: number | null;
+  summary_file_name?: string | null;
+  summary_file_size?: number | null;
   fulfilled_by_username?: string | null;
   fulfilled_at?: string | null;
   rejection_reason?: string | null;
+  generation_error?: string | null;
   created_at: string;
 }
 
@@ -29,6 +32,9 @@ export const createAdminDataRequestsService = (api: ApiInstance) => ({
   },
   markInProgress(id: number): Promise<{ success: boolean; data: AdminDataRequestRow }> {
     return api.patch(`/api/admin/data-requests/${id}/in-progress`, {});
+  },
+  generate(id: number, columns?: string[]): Promise<{ success: boolean; data: AdminDataRequestRow }> {
+    return api.post(`/api/admin/data-requests/${id}/generate`, columns ? { columns } : {});
   },
   fulfill(id: number, file: File): Promise<{ success: boolean; data: AdminDataRequestRow }> {
     const formData = new FormData();
