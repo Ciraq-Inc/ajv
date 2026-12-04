@@ -38,6 +38,11 @@
             <ChartBarIcon class="nav-icon" aria-hidden="true" />
             <span :class="isSidebarCollapsed ? 'sr-only' : 'nav-text'">Pharmacy Data</span>
           </NuxtLink>
+
+          <NuxtLink v-if="can('/admin/data-requests')" to="/admin/data-requests" class="nav-item" active-class="active">
+            <ClipboardDocumentCheckIcon class="nav-icon" aria-hidden="true" />
+            <span :class="isSidebarCollapsed ? 'sr-only' : 'nav-text'">Data Requests</span>
+          </NuxtLink>
         </div>
 
         <div v-if="can('/admin/fulfillment') || can('/admin/professionals') || can('/admin/customers')" class="nav-section">
@@ -127,11 +132,6 @@
           <NuxtLink v-if="can('/admin/signups')" to="/admin/signups" class="nav-item" active-class="active">
             <ClipboardDocumentCheckIcon class="nav-icon" aria-hidden="true" />
             <span :class="isSidebarCollapsed ? 'sr-only' : 'nav-text'">Waitlist Signups</span>
-          </NuxtLink>
-
-          <NuxtLink v-if="can('/admin/data-requests')" to="/admin/data-requests" class="nav-item" active-class="active">
-            <ClipboardDocumentCheckIcon class="nav-icon" aria-hidden="true" />
-            <span :class="isSidebarCollapsed ? 'sr-only' : 'nav-text'">Data Requests</span>
           </NuxtLink>
         </div>
 
@@ -425,6 +425,7 @@ const adminInitials = computed(() => {
 const pageTitle = computed(() => {
   const path = route.path
   const tab = route.query.tab
+  if (path.includes('/admin/data-requests')) return 'Data Requests'
   if (path.includes('/admin/data')) return 'Pharmacy Data'
   if (path.includes('/admin/signups')) return 'Waitlist Signups'
   if (path.includes('/admin/access')) return 'Companies'
