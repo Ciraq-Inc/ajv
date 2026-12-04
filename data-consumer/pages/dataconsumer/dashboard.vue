@@ -123,6 +123,21 @@
               </Button>
             </div>
           </div>
+
+          <div
+            v-if="downloadingKey && downloadingKey.startsWith(`${item.id}-`) && downloadProgress"
+            class="download-progress-wrap"
+          >
+            <div class="download-progress-meta">
+              <span>Downloading {{ downloadingKey.endsWith('-summary') ? 'Summary' : 'Raw Data' }}…</span>
+              <span class="tabular-nums">
+                <template v-if="downloadProgress.percent !== null">{{ downloadProgress.percent }}% · </template>
+                {{ formatSize(downloadProgress.loaded) }}
+                <template v-if="downloadProgress.total"> / {{ formatSize(downloadProgress.total) }}</template>
+              </span>
+            </div>
+            <Progress :value="downloadProgress.percent ?? 0" :max="100" />
+          </div>
         </Glass>
 
         <Glass
@@ -223,7 +238,8 @@ import {
   DocumentChartBarIcon,
   InboxArrowDownIcon,
 } from '@heroicons/vue/24/outline';
-import { Button, Glass, Spinner } from 'glisse-vue';
+import { Button, Glass, Progress, Spinner } from 'glisse-vue';
+import type { DownloadProgress } from '~/composables/useApi';
 import { useDataConsumerStore } from '~/stores/dataConsumer';
 import { useApi } from '~/composables/useApi';
 import { createDataRequestsService, type DataRequestRow } from '~/services/dataRequests';
@@ -246,6 +262,7 @@ const loading = ref(true);
 const error = ref('');
 const requests = ref<DataRequestRow[]>([]);
 const downloadingKey = ref<string | null>(null);
+const downloadProgress = ref<DownloadProgress | null>(null);
 const MAX_OTHER_VISIBLE = 5;
 
 const readyRequests = computed(() => requests.value.filter((r) => r.status === 'ready'));
@@ -297,14 +314,23 @@ const fetchRequests = async () => {
 
 const handleDownload = async (item: DataRequestRow, kind: 'raw' | 'summary' = 'raw') => {
   downloadingKey.value = `${item.id}-${kind}`;
+  downloadProgress.value = {
+    loaded: 0,
+    total: kind === 'summary' ? (item.summary_file_size ?? null) : (item.file_size ?? null),
+    percent: 0,
+  };
   error.value = '';
   try {
     const fileName = kind === 'summary' ? item.summary_file_name : item.file_name;
-    await requestsService.downloadRequest(item.id, fileName, kind);
+    const expectedSize = kind === 'summary' ? item.summary_file_size : item.file_size;
+    await requestsService.downloadRequest(item.id, fileName, kind, (progress) => {
+      downloadProgress.value = progress;
+    }, expectedSize);
   } catch (err: any) {
     error.value = err?.data?.message || err?.message || 'Failed to download dataset.';
   } finally {
     downloadingKey.value = null;
+    downloadProgress.value = null;
   }
 };
 
@@ -535,6 +561,25 @@ onMounted(fetchRequests);
   gap: 0.5rem;
   flex-wrap: wrap;
   flex-shrink: 0;
+}
+
+.download-progress-wrap {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(148, 163, 184, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.download-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-secondary);
 }
 
 .view-all-row {
