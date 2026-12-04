@@ -104,12 +104,23 @@
             </div>
             <div class="request-action">
               <Button
-                variant="filled"
-                :loading="downloadingId === item.id"
-                @click="handleDownload(item)"
+                v-if="item.summary_file_name"
+                variant="glass"
+                :loading="downloadingKey === `${item.id}-summary`"
+                :disabled="downloadingKey === `${item.id}-summary`"
+                @click="handleDownload(item, 'summary')"
               >
                 <template #icon><ArrowDownTrayIcon /></template>
-                Download
+                Summary
+              </Button>
+              <Button
+                variant="filled"
+                :loading="downloadingKey === `${item.id}-raw`"
+                :disabled="downloadingKey === `${item.id}-raw`"
+                @click="handleDownload(item, 'raw')"
+              >
+                <template #icon><ArrowDownTrayIcon /></template>
+                Raw Data
               </Button>
             </div>
           </div>
@@ -235,7 +246,7 @@ const requestsService = createDataRequestsService(useApi());
 const loading = ref(true);
 const error = ref('');
 const requests = ref<DataRequestRow[]>([]);
-const downloadingId = ref<number | null>(null);
+const downloadingKey = ref<string | null>(null);
 const MAX_OTHER_VISIBLE = 5;
 
 const readyRequests = computed(() => requests.value.filter((r) => r.status === 'ready'));
@@ -285,15 +296,16 @@ const fetchRequests = async () => {
   }
 };
 
-const handleDownload = async (item: DataRequestRow) => {
-  downloadingId.value = item.id;
+const handleDownload = async (item: DataRequestRow, kind: 'raw' | 'summary' = 'raw') => {
+  downloadingKey.value = `${item.id}-${kind}`;
   error.value = '';
   try {
-    await requestsService.downloadRequest(item.id, item.file_name);
+    const fileName = kind === 'summary' ? item.summary_file_name : item.file_name;
+    await requestsService.downloadRequest(item.id, fileName, kind);
   } catch (err: any) {
     error.value = err?.data?.message || err?.message || 'Failed to download dataset.';
   } finally {
-    downloadingId.value = null;
+    downloadingKey.value = null;
   }
 };
 
@@ -521,6 +533,8 @@ onMounted(fetchRequests);
 .request-action {
   display: flex;
   align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
   flex-shrink: 0;
 }
 
