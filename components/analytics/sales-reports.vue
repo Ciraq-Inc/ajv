@@ -295,6 +295,69 @@
         </button> -->
       </div>
 
+      <!-- Bulk Select Bar for Sales Items Analysis -->
+      <div class="px-6 py-3 bg-gray-50/70 border-b border-gray-100 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="text-xs font-semibold uppercase tracking-wide text-gray-600">Bulk Select</span>
+          <div class="flex items-center gap-1.5">
+            <label for="sales-bulk-min" class="text-xs font-medium text-gray-600">Min txns:</label>
+            <input
+              id="sales-bulk-min"
+              v-model="salesBulkMinInput"
+              type="number"
+              min="0"
+              class="w-24 px-2.5 py-1 text-xs border border-gray-300 rounded-md bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            />
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button
+              v-for="preset in bulkPresets"
+              :key="`sales-${preset.value}`"
+              type="button"
+              @click="salesBulkMinInput = preset.value"
+              :class="[
+                'px-2.5 py-1 text-xs font-medium rounded-md border transition-colors',
+                salesBulkMinInput === preset.value
+                  ? 'bg-indigo-600 border-indigo-600 text-white'
+                  : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'
+              ]"
+            >
+              {{ preset.label }}
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold text-indigo-700">
+            {{ matchingSalesCompanies.length }} match
+          </span>
+          <button
+            type="button"
+            :disabled="matchingSalesCompanies.length === 0"
+            @click="applySalesBulkSelect(false)"
+            class="px-3 py-1.5 text-xs font-semibold rounded-md bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50"
+          >
+            Select ({{ matchingSalesCompanies.length }})
+          </button>
+          <button
+            type="button"
+            :disabled="matchingSalesCompanies.length === 0"
+            @click="applySalesBulkSelect(true)"
+            class="px-3 py-1.5 text-xs font-semibold rounded-md border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+          >
+            Add
+          </button>
+          <button
+            v-if="selectedCompanyIds.length > 0"
+            type="button"
+            @click="selectedCompanyIds = []"
+            class="px-3 py-1.5 text-xs font-semibold rounded-md border border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
+          >
+            Clear
+          </button>
+        </div>
+      </div>
+
       <!-- Company Table -->
       <div class="overflow-x-auto">
         <table class="w-full">
@@ -1649,6 +1712,25 @@ const bulkPresets = [
   { value: '2000', label: '≥ 2k' },
   { value: '5000', label: '≥ 5k' },
 ]
+
+const salesBulkMinInput = ref('1')
+
+const matchingSalesCompanies = computed(() => {
+  const minVal = Math.max(0, Number(salesBulkMinInput.value) || 0)
+  return summaryByCompany.value.filter(
+    (company) => Number(company.transaction_count ?? 0) >= minVal
+  )
+})
+
+const applySalesBulkSelect = (append: boolean): void => {
+  const next = append ? new Set(selectedCompanyIds.value) : new Set<number | string>()
+  matchingSalesCompanies.value.forEach((company) => {
+    if (company.company_id !== undefined && company.company_id !== null) {
+      next.add(company.company_id)
+    }
+  })
+  selectedCompanyIds.value = Array.from(next)
+}
 
 const matchingQuarterlyPharmacies = computed<QuarterlyPharmacy[]>(() => {
   const keys = (['q1', 'q2', 'q3', 'q4'] as const).filter(k => selectedQuarters.value[k])
