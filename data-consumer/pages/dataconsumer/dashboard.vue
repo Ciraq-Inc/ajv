@@ -1,165 +1,611 @@
 <template>
-  <div class="space-y-7">
-    <div>
-      <h1 class="text-3xl font-bold tracking-tight text-slate-900 m-0">Welcome, {{ adminName }}</h1>
-      <p class="mt-1.5 text-sm text-slate-600">
-        Access quarterly pharmacy analytics, request datasets, and download fulfilled files.
-      </p>
-    </div>
-
-    <Glass
-      v-if="readyCount > 0"
-      class="dc-info-card"
-      variant="regular"
-      tint="rgba(16, 185, 129, 0.12)"
-    >
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 class="text-base font-semibold text-emerald-900 m-0">
-            {{ readyCount }} {{ readyCount === 1 ? 'dataset is' : 'datasets are' }} ready to download
-          </h2>
-          <p class="mt-1 text-sm text-emerald-800 m-0">
-            Your requested data has been prepared and uploaded for you.
-          </p>
-        </div>
-        <Button variant="filled" @click="navigateTo('/dataconsumer/requests')">
-          View &amp; Download
+  <div class="dashboard-container">
+    <header class="page-header">
+      <div>
+        <h1>Welcome, {{ displayName }}</h1>
+        <p class="subtitle">Track your data requests, download fulfilled datasets, or start a new request.</p>
+      </div>
+      <div class="header-actions">
+        <Button size="sm" variant="glass" @click="navigateTo('/dataconsumer/requests')">
+          All Requests
+        </Button>
+        <Button size="sm" variant="filled" @click="navigateTo('/dataconsumer/sales-reports')">
+          New Request
         </Button>
       </div>
-    </Glass>
+    </header>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-      <NuxtLink to="/dataconsumer/sales-reports" class="no-underline text-inherit block">
-        <Glass class="dc-portal-card" variant="regular" interactive>
-          <div class="flex items-center gap-4">
-            <div class="dc-icon-tile dc-icon-indigo">
-              <ChartBarIcon class="w-6 h-6" />
-            </div>
-            <div class="min-w-0 flex-1">
-              <h2 class="text-base font-semibold text-slate-900 m-0">Sales Reports</h2>
-              <p class="mt-1 text-sm text-slate-600 m-0">
-                View quarterly sales volume, date ranges, and export CSV summaries.
-              </p>
-            </div>
-            <div class="dc-arrow-pill">
-              <ArrowRightIcon class="w-4 h-4" />
-            </div>
-          </div>
-        </Glass>
-      </NuxtLink>
-
-      <NuxtLink to="/dataconsumer/purchase-reports" class="no-underline text-inherit block">
-        <Glass class="dc-portal-card" variant="regular" interactive>
-          <div class="flex items-center gap-4">
-            <div class="dc-icon-tile dc-icon-emerald">
-              <DocumentChartBarIcon class="w-6 h-6" />
-            </div>
-            <div class="min-w-0 flex-1">
-              <h2 class="text-base font-semibold text-slate-900 m-0">Purchase Reports</h2>
-              <p class="mt-1 text-sm text-slate-600 m-0">
-                View quarterly purchase analytics across pharmacies (coming soon).
-              </p>
-            </div>
-            <div class="dc-arrow-pill">
-              <ArrowRightIcon class="w-4 h-4" />
-            </div>
-          </div>
-        </Glass>
-      </NuxtLink>
-    </div>
-
-    <Glass class="dc-info-card" variant="regular" tint="rgba(91, 75, 216, 0.08)">
-      <div class="flex items-start gap-3.5">
-        <InformationCircleIcon class="w-6 h-6 text-indigo-600 shrink-0 mt-0.5" />
+    <!-- Primary: Your Data Requests -->
+    <section class="requests-section">
+      <div class="section-heading">
         <div>
-          <h3 class="text-sm font-semibold text-slate-900 m-0">About Your Portal</h3>
-          <p class="mt-1.5 text-sm leading-6 text-slate-600 m-0">
-            As a Data Consumer, you have read-only access to pharmaceutical sales and purchase analytics.
-            Filter by year and date field, export selected pharmacies to CSV, or share report requests via WhatsApp.
+          <h2>Your Data Requests</h2>
+          <p v-if="!loading && requests.length > 0" class="section-sub">
+            <span v-if="readyRequests.length > 0">
+              {{ readyRequests.length }} ready to download ·
+            </span>
+            {{ requests.length }} total {{ requests.length === 1 ? 'request' : 'requests' }}
           </p>
         </div>
+        <Button
+          v-if="requests.length > 0"
+          size="sm"
+          variant="glass"
+          @click="fetchRequests"
+          :disabled="loading"
+        >
+          Refresh
+        </Button>
       </div>
-    </Glass>
+
+      <Glass v-if="loading" variant="card" class="state-card">
+        <div class="state-inner">
+          <Spinner size="md" />
+          <p>Loading your data requests...</p>
+        </div>
+      </Glass>
+
+      <Glass v-else-if="error" variant="card" class="state-card error-card">
+        <div class="state-inner">
+          <p class="error-text">{{ error }}</p>
+          <Button size="sm" variant="glass" @click="fetchRequests">Retry</Button>
+        </div>
+      </Glass>
+
+      <!-- Empty state: prompt to create a new request -->
+      <Glass v-else-if="requests.length === 0" variant="card" class="empty-card">
+        <div class="empty-inner">
+          <div class="empty-icon-wrap">
+            <InboxArrowDownIcon class="empty-icon" />
+          </div>
+          <div class="empty-copy">
+            <h3>No data requests yet</h3>
+            <p>
+              Select the quarters and pharmacies you need from Sales Reports or Purchase Reports to submit your first data request.
+            </p>
+          </div>
+          <div class="empty-actions">
+            <Button variant="filled" @click="navigateTo('/dataconsumer/sales-reports')">
+              <template #icon><ChartBarIcon /></template>
+              New Sales Data Request
+            </Button>
+            <Button variant="glass" @click="navigateTo('/dataconsumer/purchase-reports')">
+              <template #icon><DocumentChartBarIcon /></template>
+              New Purchase Data Request
+            </Button>
+          </div>
+        </div>
+      </Glass>
+
+      <!-- Requests list: ready first with 1-click download, then recent pending/in-progress/rejected -->
+      <div v-else class="requests-stack">
+        <Glass
+          v-for="item in readyRequests"
+          :key="`ready-${item.id}`"
+          variant="card"
+          tint="#16a34a"
+          class="request-card request-card--ready"
+        >
+          <div class="request-row">
+            <div class="request-main">
+              <div class="request-title-row">
+                <span class="req-num">{{ item.request_number }}</span>
+                <span class="status-pill status-ready">Ready to Download</span>
+                <span class="type-pill">{{ item.report_type === 'sales' ? 'Sales' : 'Purchases' }} · {{ item.report_year }}</span>
+              </div>
+              <p class="request-meta">
+                Quarters: <strong>{{ (item.quarters || []).join(', ') }}</strong>
+                · {{ (item.pharmacies || []).length }} {{ (item.pharmacies || []).length === 1 ? 'pharmacy' : 'pharmacies' }}
+                <span v-if="item.file_name"> · {{ item.file_name }} ({{ formatSize(item.file_size) }})</span>
+              </p>
+              <p v-if="item.fulfilled_at" class="request-submeta">
+                Fulfilled {{ formatDate(item.fulfilled_at) }}
+              </p>
+            </div>
+            <div class="request-action">
+              <Button
+                variant="filled"
+                :loading="downloadingId === item.id"
+                @click="handleDownload(item)"
+              >
+                <template #icon><ArrowDownTrayIcon /></template>
+                Download
+              </Button>
+            </div>
+          </div>
+        </Glass>
+
+        <Glass
+          v-for="item in otherRecentRequests"
+          :key="`other-${item.id}`"
+          variant="card"
+          class="request-card"
+        >
+          <div class="request-row">
+            <div class="request-main">
+              <div class="request-title-row">
+                <span class="req-num">{{ item.request_number }}</span>
+                <span class="status-pill" :class="`status-${item.status}`">{{ statusLabel(item.status) }}</span>
+                <span class="type-pill">{{ item.report_type === 'sales' ? 'Sales' : 'Purchases' }} · {{ item.report_year }}</span>
+              </div>
+              <p class="request-meta">
+                Quarters: <strong>{{ (item.quarters || []).join(', ') }}</strong>
+                · {{ (item.pharmacies || []).length }} {{ (item.pharmacies || []).length === 1 ? 'pharmacy' : 'pharmacies' }}
+                · Submitted {{ formatDate(item.created_at) }}
+              </p>
+              <p v-if="item.status === 'rejected' && item.rejection_reason" class="rejection-text">
+                Reason: {{ item.rejection_reason }}
+              </p>
+            </div>
+            <div class="request-action">
+              <Button size="sm" variant="glass" @click="navigateTo('/dataconsumer/requests')">
+                Details
+              </Button>
+            </div>
+          </div>
+        </Glass>
+
+        <div v-if="requests.length > visibleCount" class="view-all-row">
+          <Button size="sm" variant="glass" @click="navigateTo('/dataconsumer/requests')">
+            View all {{ requests.length }} requests
+            <template #trailing-icon><ArrowRightIcon /></template>
+          </Button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Secondary: Start a New Report Request -->
+    <section class="reports-section">
+      <h2 class="reports-heading">Explore &amp; Request Reports</h2>
+      <div class="cards-grid">
+        <Glass
+          variant="card"
+          interactive
+          class="portal-card"
+          @click="navigateTo('/dataconsumer/sales-reports')"
+        >
+          <div class="card-top">
+            <div class="card-icon sales">
+              <ChartBarIcon class="w-6 h-6" />
+            </div>
+            <h3>Sales Reports</h3>
+          </div>
+          <p>
+            Browse quarterly pharmacy sales counts, bulk-select qualifying pharmacies, and submit a new data request.
+          </p>
+          <div class="card-action">
+            <span>Open Sales Reports</span>
+            <ArrowRightIcon class="w-4 h-4" />
+          </div>
+        </Glass>
+
+        <Glass
+          variant="card"
+          interactive
+          class="portal-card"
+          @click="navigateTo('/dataconsumer/purchase-reports')"
+        >
+          <div class="card-top">
+            <div class="card-icon purchases">
+              <DocumentChartBarIcon class="w-6 h-6" />
+            </div>
+            <h3>Purchase Reports</h3>
+          </div>
+          <p>
+            Browse quarterly pharmacy purchase counts, bulk-select qualifying pharmacies, and submit a new data request.
+          </p>
+          <div class="card-action">
+            <span>Open Purchase Reports</span>
+            <ArrowRightIcon class="w-4 h-4" />
+          </div>
+        </Glass>
+      </div>
+    </section>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import {
+  ArrowDownTrayIcon,
   ArrowRightIcon,
   ChartBarIcon,
   DocumentChartBarIcon,
-  InformationCircleIcon,
+  InboxArrowDownIcon,
 } from '@heroicons/vue/24/outline';
-import { Button, Glass } from 'glisse-vue';
+import { Button, Glass, Spinner } from 'glisse-vue';
 import { useDataConsumerStore } from '~/stores/dataConsumer';
-import { createDataRequestsService } from '~/services/dataRequests';
+import { useApi } from '~/composables/useApi';
+import { createDataRequestsService, type DataRequestRow } from '~/services/dataRequests';
 
 definePageMeta({
-  layout: 'dataconsumer',
   middleware: 'data-consumer-auth',
+  layout: 'dataconsumer',
 });
 
-const store = useDataConsumerStore();
+const authStore = useDataConsumerStore();
+const displayName = computed(() => {
+  const user = authStore.admin;
+  if (!user) return 'Partner';
+  const full = [user.fname, user.lname].filter(Boolean).join(' ').trim();
+  return full || user.username || 'Partner';
+});
 const requestsService = createDataRequestsService(useApi());
-const readyCount = ref(0);
 
-const adminName = computed<string>(() => {
-  const user = store.getAdmin;
-  return user?.fname || user?.username || 'User';
-});
+const loading = ref(true);
+const error = ref('');
+const requests = ref<DataRequestRow[]>([]);
+const downloadingId = ref<number | null>(null);
+const MAX_OTHER_VISIBLE = 5;
 
-onMounted(async () => {
+const readyRequests = computed(() => requests.value.filter((r) => r.status === 'ready'));
+const otherRecentRequests = computed(() =>
+  requests.value.filter((r) => r.status !== 'ready').slice(0, MAX_OTHER_VISIBLE)
+);
+const visibleCount = computed(() => readyRequests.value.length + otherRecentRequests.value.length);
+
+const statusLabel = (status: DataRequestRow['status']) => {
+  switch (status) {
+    case 'pending': return 'Pending Review';
+    case 'in_progress': return 'Preparing Data';
+    case 'ready': return 'Ready to Download';
+    case 'rejected': return 'Rejected';
+    default: return status;
+  }
+};
+
+const formatDate = (value?: string | null) => {
+  if (!value) return '—';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return value;
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+};
+
+const formatSize = (bytes?: number | null) => {
+  if (!bytes) return '0 B';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+};
+
+const fetchRequests = async () => {
+  loading.value = true;
+  error.value = '';
   try {
     const res = await requestsService.listRequests();
-    if (Array.isArray(res.data)) {
-      readyCount.value = res.data.filter((r) => r.status === 'ready').length;
+    if (res.success && Array.isArray(res.data)) {
+      requests.value = res.data;
+    } else {
+      error.value = 'Unable to load your data requests.';
     }
-  } catch {
-    // non-fatal
+  } catch (err: any) {
+    error.value = err?.data?.message || err?.message || 'Unable to load your data requests.';
+  } finally {
+    loading.value = false;
   }
-});
+};
+
+const handleDownload = async (item: DataRequestRow) => {
+  downloadingId.value = item.id;
+  error.value = '';
+  try {
+    await requestsService.downloadRequest(item.id, item.file_name);
+  } catch (err: any) {
+    error.value = err?.data?.message || err?.message || 'Failed to download dataset.';
+  } finally {
+    downloadingId.value = null;
+  }
+};
+
+onMounted(fetchRequests);
 </script>
 
 <style scoped>
-.dc-portal-card {
-  border-radius: 22px;
-  padding: 22px 24px;
-  cursor: pointer;
+.dashboard-container {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
 }
 
-.dc-info-card {
-  border-radius: 20px;
-  padding: 20px 22px;
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
 }
 
-.dc-icon-tile {
-  width: 48px;
-  height: 48px;
+.page-header h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 0.25rem;
+}
+
+.subtitle {
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+}
+
+.header-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.requests-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.section-heading h2 {
+  font-size: 1.125rem;
+  font-weight: 650;
+  color: var(--text-primary);
+}
+
+.section-sub {
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  margin-top: 0.125rem;
+}
+
+.state-card,
+.empty-card {
+  padding: 2rem 1.5rem;
+}
+
+.state-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.error-text {
+  color: #dc2626;
+  font-size: 0.875rem;
+}
+
+.empty-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1rem;
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+.empty-icon-wrap {
+  width: 52px;
+  height: 52px;
   border-radius: 14px;
-  display: grid;
-  place-items: center;
+  background: rgba(91, 75, 216, 0.12);
+  color: var(--accent-primary, #5b4bd8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.empty-icon {
+  width: 28px;
+  height: 28px;
+}
+
+.empty-copy h3 {
+  font-size: 1.125rem;
+  font-weight: 650;
+  color: var(--text-primary);
+  margin-bottom: 0.375rem;
+}
+
+.empty-copy p {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.625rem;
+}
+
+.requests-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.request-card {
+  padding: 1rem 1.25rem;
+}
+
+.request-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.request-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+.request-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.req-num {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.status-pending {
+  background: rgba(245, 158, 11, 0.16);
+  color: #b45309;
+}
+
+.status-in_progress {
+  background: rgba(59, 130, 246, 0.16);
+  color: #1d4ed8;
+}
+
+.status-ready {
+  background: rgba(22, 163, 74, 0.16);
+  color: #15803d;
+}
+
+.status-rejected {
+  background: rgba(220, 38, 38, 0.15);
+  color: #b91c1c;
+}
+
+.type-pill {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.request-meta {
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.request-submeta {
+  font-size: 0.75rem;
+  color: #15803d;
+  font-weight: 500;
+}
+
+.rejection-text {
+  font-size: 0.8125rem;
+  color: #b91c1c;
+}
+
+.request-action {
+  display: flex;
+  align-items: center;
   flex-shrink: 0;
 }
 
-.dc-icon-indigo {
-  background: rgba(91, 75, 216, 0.14);
-  color: #4f3cc9;
+.view-all-row {
+  display: flex;
+  justify-content: flex-end;
 }
 
-.dc-icon-emerald {
+.reports-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.reports-heading {
+  font-size: 1rem;
+  font-weight: 650;
+  color: var(--text-primary);
+}
+
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+.portal-card {
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  cursor: pointer;
+}
+
+.card-top {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.card-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.card-icon.sales {
+  background: rgba(59, 130, 246, 0.14);
+  color: #2563eb;
+}
+
+.card-icon.purchases {
   background: rgba(16, 185, 129, 0.14);
   color: #059669;
 }
 
-.dc-arrow-pill {
-  width: 36px;
-  height: 36px;
-  border-radius: 9999px;
-  background: rgba(15, 23, 42, 0.06);
-  color: #4f3cc9;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
+.portal-card h3 {
+  font-size: 1.0625rem;
+  font-weight: 650;
+  color: var(--text-primary);
 }
+
+.portal-card p {
+  font-size: 0.84375rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  flex: 1;
+}
+
+.card-action {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.84375rem;
+  font-weight: 600;
+  color: var(--accent-primary, #5b4bd8);
+  margin-top: 0.25rem;
+}
+
+.w-6 { width: 1.5rem; }
+.h-6 { height: 1.5rem; }
+.w-4 { width: 1rem; }
+.h-4 { height: 1rem; }
 </style>

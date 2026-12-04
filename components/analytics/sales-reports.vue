@@ -853,6 +853,87 @@
         </div>
       </div>
 
+      <!-- Bulk Select Bar -->
+      <div v-if="quarterlyData && !quarterlyLoading && quarterlyPharmacies.length > 0" class="bg-white rounded-lg shadow-md p-4 mb-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="text-xs font-semibold uppercase tracking-wide text-gray-600">Bulk Select</span>
+            <div class="inline-flex rounded-lg border border-gray-200 bg-gray-100 p-0.5 text-xs font-medium">
+              <button
+                type="button"
+                @click="bulkMatchMode = 'all'"
+                :class="['px-3 py-1 rounded-md transition-colors', bulkMatchMode === 'all' ? 'bg-indigo-600 text-white shadow-sm' : 'text-gray-600 hover:text-gray-900']"
+              >
+                All Qs
+              </button>
+              <button
+                type="button"
+                @click="bulkMatchMode = 'any'"
+                :class="['px-3 py-1 rounded-md transition-colors', bulkMatchMode === 'any' ? 'bg-indigo-600 text-white shadow-sm' : 'text-gray-600 hover:text-gray-900']"
+              >
+                Any Q
+              </button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <label for="admin-bulk-min" class="text-xs font-medium text-gray-600">Min txns / Q:</label>
+              <input
+                id="admin-bulk-min"
+                v-model="bulkMinInput"
+                type="number"
+                min="0"
+                class="w-24 px-2.5 py-1 text-xs border border-gray-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              />
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button
+                v-for="preset in bulkPresets"
+                :key="preset.value"
+                type="button"
+                @click="bulkMinInput = preset.value"
+                :class="[
+                  'px-2.5 py-1 text-xs font-medium rounded-md border transition-colors',
+                  bulkMinInput === preset.value
+                    ? 'bg-indigo-600 border-indigo-600 text-white'
+                    : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'
+                ]"
+              >
+                {{ preset.label }}
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-semibold text-indigo-700">
+              {{ matchingQuarterlyPharmacies.length }} match
+            </span>
+            <button
+              type="button"
+              :disabled="matchingQuarterlyPharmacies.length === 0"
+              @click="applyBulkSelect(false)"
+              class="px-3 py-1.5 text-xs font-semibold rounded-md bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50"
+            >
+              Select ({{ matchingQuarterlyPharmacies.length }})
+            </button>
+            <button
+              type="button"
+              :disabled="matchingQuarterlyPharmacies.length === 0"
+              @click="applyBulkSelect(true)"
+              class="px-3 py-1.5 text-xs font-semibold rounded-md border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+            >
+              Add
+            </button>
+            <button
+              v-if="Object.values(selectedPharmacies).some(Boolean)"
+              type="button"
+              @click="clearQuarterlySelection"
+              class="px-3 py-1.5 text-xs font-semibold rounded-md border border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+      </div>
+
       <!-- Pharmacy Breakdown Table -->
       <div v-if="quarterlyData && !quarterlyLoading && quarterlyPharmacies.length > 0" class="bg-white rounded-lg shadow-md overflow-hidden">
         <div class="px-6 py-4 border-b border-gray-200">
@@ -1558,6 +1639,43 @@ const quarterlyFilters = ref<{ year: string; date_field: string; pharmacy_search
 // Selected quarters and pharmacies for sending
 const selectedQuarters = ref<{ q1: boolean; q2: boolean; q3: boolean; q4: boolean; [key: string]: boolean }>({ q1: true, q2: true, q3: true, q4: true })
 const selectedPharmacies = ref<Record<string | number, boolean>>({})
+const bulkMatchMode = ref<'all' | 'any'>('all')
+const bulkMinInput = ref<string>('2000')
+
+const bulkPresets = [
+  { value: '1', label: '> 0' },
+  { value: '500', label: '≥ 500' },
+  { value: '1000', label: '≥ 1k' },
+  { value: '2000', label: '≥ 2k' },
+  { value: '5000', label: '≥ 5k' },
+]
+
+const matchingQuarterlyPharmacies = computed<QuarterlyPharmacy[]>(() => {
+  const keys = (['q1', 'q2', 'q3', 'q4'] as const).filter(k => selectedQuarters.value[k])
+  if (keys.length === 0) return []
+  const minVal = Math.max(0, Number(bulkMinInput.value) || 0)
+  return quarterlyPharmacies.value.filter((p) => {
+    const counts = keys.map(k => Number(p[`${k}_transactions`] ?? 0))
+    return bulkMatchMode.value === 'all'
+      ? counts.every(c => c >= minVal)
+      : counts.some(c => c >= minVal)
+  })
+})
+
+const applyBulkSelect = (append: boolean): void => {
+  if (!append) {
+    selectedPharmacies.value = {}
+  }
+  matchingQuarterlyPharmacies.value.forEach((p) => {
+    if (p.company_id !== undefined) {
+      selectedPharmacies.value[String(p.company_id)] = true
+    }
+  })
+}
+
+const clearQuarterlySelection = (): void => {
+  selectedPharmacies.value = {}
+}
 
 // Get quarter name
 const getQuarterName = (index: number): string => {
