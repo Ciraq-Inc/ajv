@@ -47,6 +47,25 @@ export const createDataRequestsService = (api: ApiInstance) => ({
     onProgress?: (progress: DownloadProgress) => void,
     fallbackTotalBytes?: number | null
   ): Promise<void> {
+    try {
+      const res = await api.get(`/api/data-consumer/requests/${id}/download`, {
+        params: { kind, mode: 'url' },
+      }) as { success?: boolean; data?: { url?: string; fileName?: string } };
+      const signedUrl = res?.data?.url;
+      if (signedUrl) {
+        const a = document.createElement('a');
+        a.href = signedUrl;
+        a.download = res?.data?.fileName || fileName || `data-request-${id}-${kind}.csv`;
+        a.rel = 'noopener noreferrer';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        return;
+      }
+    } catch {
+      // Fall back to authenticated stream download if presigned URL fails
+    }
+
     const query = kind === 'summary' ? '?kind=summary' : '';
     const blob = await api.getBlob(`/api/data-consumer/requests/${id}/download${query}`, undefined, {
       onProgress,
