@@ -110,7 +110,7 @@
             {{ exportingSummary ? 'Exporting…' : 'Summary' }}
           </button>
           <button
-            @click="showColumnSelector = true"
+            @click="openRawExport('sales')"
             class="h-9 px-3 border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 rounded-lg text-sm font-medium disabled:opacity-50 flex items-center gap-1.5 transition-colors"
             :disabled="loading || exportingSummary || exportingRaw"
             :title="filters.start_date || filters.end_date ? `Export raw data from ${filters.start_date || 'start'} to ${filters.end_date || 'end'}` : 'Export ALL raw transaction data'"
@@ -841,6 +841,16 @@
           <DocumentArrowDownIcon class="w-4 h-4" />
           <span>Export</span>
         </button>
+        <button
+          @click="openRawExport('quarterly')"
+          :disabled="quarterlyLoading || exportingRaw || !canExportQuarterly"
+          :title="exportButtonTitle"
+          class="px-4 py-2 text-sm border border-gray-300 bg-white text-gray-700 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors inline-flex items-center gap-2 whitespace-nowrap"
+        >
+          <svg v-if="exportingRaw" class="animate-spin w-4 h-4 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+          <ArrowDownTrayIcon v-else class="w-4 h-4" />
+          <span>{{ exportingRaw ? 'Exporting…' : (selectedQuarterlyIds.length > 0 ? `Raw Data (${selectedQuarterlyIds.length})` : 'Raw Data') }}</span>
+        </button>
       </div>
 
       <!-- Error Message -->
@@ -1530,23 +1540,142 @@ const toggleSelectAllCompanies = (): void => {
   }
 }
 
+const rawExportSource = ref<'sales' | 'quarterly'>('sales')
+
+const selectedQuarterlyIds = computed<string[]>(() =>
+  Object.entries(selectedPharmacies.value)
+    .filter(([, selected]) => Boolean(selected))
+    .map(([id]) => id)
+)
+
+const openRawExport = (source: 'sales' | 'quarterly'): void => {
+  rawExportSource.value = source
+  showColumnSelector.value = true
+}
+
+const getQuarterlyDateSpans = (
+  yearStr: string,
+  quarters: Record<'q1' | 'q2' | 'q3' | 'q4', boolean>
+): Array<{ startDate: string; endDate: string; label: string }> => {
+  const year = parseInt(yearStr, 10) || new Date().getFullYear()
+  const defs: Array<{ key: 'q1' | 'q2' | 'q3' | 'q4'; label: string; start: string; end: string }> = [
+    { key: 'q1', label: 'Q1', start: `${year}-01-01`, end: `${year}-03-31` },
+    { key: 'q2', label: 'Q2', start: `${year}-04-01`, end: `${year}-06-30` },
+    { key: 'q3', label: 'Q3', start: `${year}-07-01`, end: `${year}-09-30` },
+    { key: 'q4', label: 'Q4', start: `${year}-10-01`, end: `${year}-12-31` },
+  ]
+  const spans: Array<{ startDate: string; endDate: string; label: string }> = []
+  let current: { startDate: string; endDate: string; firstLabel: string; lastLabel: string } | null = null
+
+  for (const def of defs) {
+    if (quarters[def.key]) {
+      if (!current) {
+        current = { startDate: def.start, endDate: def.end, firstLabel: def.label, lastLabel: def.label }
+      } else {
+        current.endDate = def.end
+        current.lastLabel = def.label
+      }
+    } else if (current) {
+      const label = current.firstLabel === current.lastLabel ? current.firstLabel : `${current.firstLabel}-${current.lastLabel}`
+      spans.push({ startDate: current.startDate, endDate: current.endDate, label })
+      current = null
+    }
+  }
+  if (current) {
+    const label = current.firstLabel === current.lastLabel ? current.firstLabel : `${current.firstLabel}-${current.lastLabel}`
+    spans.push({ startDate: current.startDate, endDate: current.endDate, label })
+  }
+  return spans
+}
+
+const triggerCsvDownload = (blob: Blob, filename: string): void => {
+  const url = window.URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  window.URL.revokeObjectURL(url)
+}
+
 const exportRawDataCSV = async (): Promise<void> => {
   try {
-    // Validate date range first
-    if (!validateDateRange()) {
-      alert('Please fix the date range before exporting.')
-      return
-    }
-
-    // Check if at least one column is selected
     const selectedColumns = availableColumns.value.filter(col => col.selected)
     if (selectedColumns.length === 0) {
       alert('Please select at least one column to export')
       return
     }
-
-    // Add selected columns to params
     const selectedColumnKeys = selectedColumns.map(col => col.key).join(',')
+    const today = new Date().toISOString().split('T')[0] ?? ''
+
+    if (rawExportSource.value === 'quarterly') {
+      const ids = selectedQuarterlyIds.value
+      const spans = getQuarterlyDateSpans(quarterlyFilters.value.year, selectedQuarters.value)
+      if (ids.length === 0 || spans.length === 0) {
+        alert('Please select at least one quarter and one pharmacy before exporting raw data.')
+        return
+      }
+
+      showColumnSelector.value = false
+      exportingRaw.value = true
+
+      const companyIdsParam = ids.join(',')
+      let finalBlob: Blob | null = null
+
+      if (spans.length === 1) {
+        const span = spans[0]!
+        finalBlob = await reportsService.exportSalesItemsRawCsv({
+          startDate: span.startDate,
+          endDate: span.endDate,
+          dateField: quarterlyFilters.value.date_field,
+          columns: selectedColumnKeys,
+          companyIds: companyIdsParam,
+        })
+      } else {
+        const chunks: string[] = []
+        for (let i = 0; i < spans.length; i++) {
+          const span = spans[i]!
+          const part = await reportsService.exportSalesItemsRawCsv({
+            startDate: span.startDate,
+            endDate: span.endDate,
+            dateField: quarterlyFilters.value.date_field,
+            columns: selectedColumnKeys,
+            companyIds: companyIdsParam,
+          })
+          if (!part || part.size === 0) continue
+          const text = await part.text()
+          if (!text.trim()) continue
+          if (chunks.length === 0) {
+            chunks.push(text.replace(/\r?\n$/, ''))
+          } else {
+            const firstNewline = text.indexOf('\n')
+            const body = firstNewline >= 0 ? text.slice(firstNewline + 1).replace(/\r?\n$/, '') : ''
+            if (body) chunks.push(body)
+          }
+        }
+        if (chunks.length > 0) {
+          finalBlob = new Blob([chunks.join('\n') + '\n'], { type: 'text/csv;charset=utf-8;' })
+        }
+      }
+
+      if (!finalBlob || finalBlob.size === 0) {
+        alert('No data available for the selected quarters and pharmacies')
+        return
+      }
+
+      const spanLabel = spans.map(s => s.label).join('_')
+      const filename = `raw-sales-items_${ids.length}-pharmacies_${quarterlyFilters.value.year}_${spanLabel}_${today}.csv`
+      triggerCsvDownload(finalBlob, filename)
+      return
+    }
+
+    // Validate date range first for Sales Items Analysis tab
+    if (!validateDateRange()) {
+      alert('Please fix the date range before exporting.')
+      return
+    }
+
     const companyIdsParam = selectedCompanyIds.value.length > 0
       ? selectedCompanyIds.value.join(',')
       : undefined
@@ -1566,11 +1695,6 @@ const exportRawDataCSV = async (): Promise<void> => {
       return
     }
 
-    const url = window.URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-
-    // Create filename with date range if applicable
     let filename = 'raw-sales-items'
     if (selectedCompanyIds.value.length > 0) {
       filename += `_${selectedCompanyIds.value.length}-pharmacies`
@@ -1582,13 +1706,9 @@ const exportRawDataCSV = async (): Promise<void> => {
     } else {
       filename += '_full'
     }
-    filename += `_${new Date().toISOString().split('T')[0] ?? ''}.csv`
+    filename += `_${today}.csv`
 
-    link.download = filename
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    window.URL.revokeObjectURL(url)
+    triggerCsvDownload(blob, filename)
   } catch (err) {
     console.error('Raw data export error:', err)
     alert('Raw data export failed. Please try again.')
