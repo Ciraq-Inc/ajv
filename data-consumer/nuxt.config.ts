@@ -11,6 +11,10 @@ export default defineNuxtConfig({
       title: 'MedsGH Data Portal',
       htmlAttrs: { lang: 'en', 'data-theme': 'light' },
       meta: [{ name: 'viewport', content: 'width=device-width, initial-scale=1' }],
+      link: [
+        { rel: 'icon', type: 'image/svg+xml', href: '/rig-mark.svg' },
+        { rel: 'apple-touch-icon', href: '/rig-mark.svg' },
+      ],
     },
   },
   runtimeConfig: {

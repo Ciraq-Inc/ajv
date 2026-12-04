@@ -1,7 +1,7 @@
 <template>
   <main class="dc-auth-shell">
     <Glass class="dc-auth-card" variant="regular">
-      <div class="dc-brand-badge" aria-hidden="true">M</div>
+      <img src="/rig-mark.svg" alt="Rigel" class="dc-brand-logo" />
       <p class="dc-eyebrow">MEDSGH ANALYTICS</p>
       <h1 class="text-2xl font-bold tracking-tight text-slate-900 m-0">Data Consumer Portal</h1>
       <p class="mt-1.5 text-sm text-slate-600">Sign in to view your quarterly pharmacy analytics.</p>
