@@ -67,11 +67,32 @@
             <button
               v-if="item.status !== 'rejected'"
               type="button"
-              :disabled="generatingId === item.id"
-              class="rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+              :disabled="generatingId === item.id || (item.status === 'in_progress' && !item.generation_error)"
+              class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
               @click="openGenerateModal(item)"
             >
-              {{ generatingId === item.id ? 'Starting...' : item.status === 'ready' ? 'Regenerate Raw + Summary' : 'Generate & Fulfill' }}
+              <svg
+                v-if="generatingId === item.id || (item.status === 'in_progress' && !item.generation_error)"
+                class="h-3.5 w-3.5 animate-spin"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+              </svg>
+              <span>
+                {{
+                  generatingId === item.id
+                    ? 'Starting...'
+                    : item.status === 'in_progress' && !item.generation_error
+                      ? 'Preparing...'
+                      : item.status === 'ready'
+                        ? 'Regenerate Raw + Summary'
+                        : 'Generate & Fulfill'
+                }}
+              </span>
             </button>
 
             <button
@@ -119,6 +140,26 @@
         <p v-if="item.notes" class="text-xs text-slate-600">
           <span class="font-semibold text-slate-700">Consumer Note:</span> {{ item.notes }}
         </p>
+
+        <div
+          v-if="item.status === 'in_progress' && !item.generation_error"
+          class="flex items-center gap-2.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs text-indigo-800"
+          role="status"
+        >
+          <svg
+            class="h-4 w-4 shrink-0 animate-spin text-indigo-600"
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+          </svg>
+          <span>
+            Preparing raw data &amp; summary… Depending on the size of the data, this might take a while.
+          </span>
+        </div>
 
         <p v-if="item.generation_error" class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
           <span class="font-semibold">Generation Error:</span> {{ item.generation_error }}

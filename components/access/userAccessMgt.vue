@@ -918,19 +918,36 @@ button:disabled {
   background: transparent;
   border: none;
   cursor: pointer;
-  font-size: 18px;
+  color: #64748b;
   padding: 8px;
-  border-radius: 6px;
+  border-radius: 8px;
   transition: all 0.2s;
-  width: 20px;
-  height: 20px;
-  display: flex;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
+.btn-icon svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
 .btn-icon:hover:not(:disabled) {
   background: #f1f5f9;
+  color: #0f172a;
+}
+
+.btn-icon.edit:hover:not(:disabled) {
+  background: #eef2ff;
+  color: #4f46e5;
+}
+
+.btn-icon.delete:hover:not(:disabled) {
+  background: #fef2f2;
+  color: #dc2626;
 }
 
 .btn-icon:disabled {
