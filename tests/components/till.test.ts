@@ -502,11 +502,11 @@ it('undoing a split before the second method is picked goes back to one full pay
   expect(request.payments).toEqual([expect.objectContaining({ method_id: 'cash', amount_pesewas: 125 })])
 })
 
-it('says Cloud Till is not set up and blocks payment when RigelOS never sent the Till catalog', async () => {
+it('says POS is not set up and blocks payment when RigelOS never sent the Till catalog', async () => {
   responder = (url, method, body) => url.includes('/catalog?') ? { ...catalog, synced_at: null } : defaultRespond(url, method, body)
   const wrapper = mount(Till, { attachTo: document.body }); wrappers.push(wrapper); await flushPromises()
   expect(wrapper.find('.sync-status').text()).toBe('Not set up · Retry')
-  expect(wrapper.find('.not-set-up').text()).toContain("Cloud Till isn't set up for this pharmacy yet")
+  expect(wrapper.find('.not-set-up').text()).toContain("POS isn't set up for this pharmacy yet")
   await searchProduct(wrapper, 'Paracetamol')
   await wrapper.find('button[aria-label="Add Paracetamol"]').trigger('click')
   expect(button(wrapper, 'Proceed to pay →').attributes('disabled')).toBeDefined()
@@ -526,6 +526,78 @@ it('re-fits the payment amount when the cart changes after a method was chosen',
   await flushPromises()
   const request = net.calls.find(call => call.method === 'POST')!.body!
   expect(request.payments[0]!.amount_pesewas).toBe(250)
+})
+
+describe('credit sales keep their own payments', () => {
+  const creditCustomer = { id: 'c1', fname: 'Kofi', lname: 'Mensah', tel: '0241234567', credit_balance_synced: true, credit_limit: 0, current_balance: 0 }
+  beforeEach(() => {
+    responder = (url, method, body) => url.includes('/customers?') ? [creditCustomer] : defaultRespond(url, method, body)
+  })
+  const creditButton = (wrapper: VueWrapper) => wrapper.findAll('.sale-type-toggle button').find(node => node.text().startsWith('Credit'))!
+  const addOne = async (wrapper: VueWrapper) => {
+    await searchProduct(wrapper, 'Paracetamol')
+    await wrapper.find('button[aria-label="Add Paracetamol"]').trigger('click'); await flushPromises()
+  }
+
+  it('switching a paid sale to credit drops the automatic cash payment', async () => {
+    const wrapper = await open()
+    await addOne(wrapper)
+    await button(wrapper, 'Proceed to pay →').trigger('click'); await flushPromises()
+    await button(wrapper, '← Back to cart (1)').trigger('click'); await flushPromises()
+    await selectCustomer(wrapper, 'c1'); await flushPromises()
+    await creditButton(wrapper).trigger('click'); await flushPromises()
+    await button(wrapper, 'Proceed to pay →').trigger('click'); await flushPromises()
+    await confirmSale(wrapper)
+    const request = net.calls.find(call => call.method === 'POST')!.body!
+    expect(request.payment_type).toBe(3)
+    expect(request.payments).toEqual([])
+  })
+
+  it('tapping a method on a credit sale does not fill in the full total', async () => {
+    const wrapper = await open()
+    await addOne(wrapper)
+    await selectCustomer(wrapper, 'c1'); await flushPromises()
+    await creditButton(wrapper).trigger('click'); await flushPromises()
+    await button(wrapper, 'Proceed to pay →').trigger('click'); await flushPromises()
+    await button(wrapper, 'Cash').trigger('click'); await flushPromises()
+    expect((wrapper.find('#till-pay-amount').element as HTMLInputElement).value).toBe('')
+    await confirmSale(wrapper)
+    const request = net.calls.find(call => call.method === 'POST')!.body!
+    expect(request.payment_type).toBe(3)
+    expect(request.payments).toEqual([])
+  })
+
+  it('"No upfront payment" removes a part-payment the cashier no longer wants', async () => {
+    const wrapper = await open()
+    await addOne(wrapper)
+    await selectCustomer(wrapper, 'c1'); await flushPromises()
+    await creditButton(wrapper).trigger('click'); await flushPromises()
+    await button(wrapper, 'Proceed to pay →').trigger('click'); await flushPromises()
+    await button(wrapper, 'Cash').trigger('click')
+    await wrapper.find('#till-pay-amount').setValue('0.50')
+    await button(wrapper, 'No upfront payment').trigger('click'); await flushPromises()
+    await confirmSale(wrapper)
+    const request = net.calls.find(call => call.method === 'POST')!.body!
+    expect(request.payments).toEqual([])
+  })
+
+  it('keeps a typed credit part-payment when the cashier goes back and the cart grows', async () => {
+    const wrapper = await open()
+    await addOne(wrapper)
+    await selectCustomer(wrapper, 'c1'); await flushPromises()
+    await creditButton(wrapper).trigger('click'); await flushPromises()
+    await button(wrapper, 'Proceed to pay →').trigger('click'); await flushPromises()
+    await button(wrapper, 'Cash').trigger('click')
+    await wrapper.find('#till-pay-amount').setValue('0.50')
+    await button(wrapper, '← Back to cart (1)').trigger('click'); await flushPromises()
+    await addOne(wrapper)
+    await button(wrapper, 'Proceed to pay →').trigger('click'); await flushPromises()
+    expect((wrapper.find('#till-pay-amount').element as HTMLInputElement).value).toBe('0.50')
+    await confirmSale(wrapper)
+    const request = net.calls.find(call => call.method === 'POST')!.body!
+    expect(request.payment_type).toBe(3)
+    expect(request.payments).toEqual([{ method_id: 'cash', amount_pesewas: 50 }])
+  })
 })
 
 it('prints the pharmacy name and phone on the receipt', async () => {

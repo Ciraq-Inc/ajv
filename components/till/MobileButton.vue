@@ -49,9 +49,9 @@ const blocked = computed(() => props.loading || (attrs.disabled !== undefined &&
   min-height: var(--tb-h);
   min-width: var(--tb-h);
   padding: 0 var(--tb-px);
-  border: 1px solid rgba(255, 255, 255, 0.92);
+  border: 1px solid #e2e8f0;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.82);
+  background: #ffffff;
   color: #172033;
   box-shadow: 0 1px 2px rgba(23, 32, 51, 0.1), inset 0 0 0 1px rgba(23, 32, 51, 0.05);
   font: inherit;
@@ -74,18 +74,20 @@ const blocked = computed(() => props.loading || (attrs.disabled !== undefined &&
   background: #54205f;
   border-color: #54205f;
   color: #ffffff;
-  box-shadow: 0 2px 8px rgba(84, 32, 95, 0.28);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
 }
 .till-btn.till-btn.is-destructive { color: #be123c; }
 .till-btn.till-btn.is-filled.is-destructive { background: #be123c; border-color: #be123c; color: #ffffff; box-shadow: 0 2px 8px rgba(190, 18, 60, 0.28); }
 
 .till-btn.till-btn:active:not(:disabled) { transform: scale(0.96); }
 .till-btn.till-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.till-btn.till-btn:focus-visible { outline: 3px solid #6d28d9; outline-offset: 2px; }
+/* A disabled filled button is plain grey, not a faded brand colour. */
+.till-btn.till-btn.is-filled:disabled { opacity: 1; background: #e2e8f0; border-color: #e2e8f0; color: #94a3b8; box-shadow: none; }
+.till-btn.till-btn:focus-visible { outline: 3px solid #54205f; outline-offset: 2px; }
 
 /* Hover only where a pointer can hover: on a phone it would stick after a tap. */
 @media (hover: hover) and (pointer: fine) {
-  .till-btn.till-btn.is-glass:hover:not(:disabled) { background: rgba(255, 255, 255, 0.97); }
+  .till-btn.till-btn.is-glass:hover:not(:disabled) { background: #f8fafc; }
   .till-btn.till-btn.is-filled:hover:not(:disabled) { background: #42194c; border-color: #42194c; }
 }
 

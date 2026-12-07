@@ -45,7 +45,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
   color-scheme: only light;
 }
 .till-sheet-layer.is-open { pointer-events: auto; visibility: visible; transition-delay: 0s; }
-.till-sheet-scrim { position: absolute; inset: 0; background: rgba(30, 10, 40, 0.32); opacity: 0; transition: opacity 0.25s ease; }
+.till-sheet-scrim { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.32); opacity: 0; transition: opacity 0.25s ease; }
 .till-sheet-layer.is-open .till-sheet-scrim { opacity: 1; }
 .till-sheet {
   position: absolute;
@@ -60,7 +60,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
   /* Fully opaque: the page behind must not ghost through (there is no blur to soften it). */
   background: #ffffff;
   border: 1px solid #ffffff;
-  box-shadow: 0 -2px 30px -8px rgba(30, 10, 40, 0.35), 0 1px 2px rgba(23, 32, 51, 0.08);
+  box-shadow: 0 -2px 30px -8px rgba(15, 23, 42, 0.35), 0 1px 2px rgba(23, 32, 51, 0.08);
   transform: translateY(120%);
   transition: transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -86,7 +86,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
   transition: transform 0.12s ease-out;
 }
 .till-sheet .till-sheet-close:active { transform: scale(0.96); }
-.till-sheet .till-sheet-close:focus-visible { outline: 3px solid #6d28d9; outline-offset: 2px; }
+.till-sheet .till-sheet-close:focus-visible { outline: 3px solid #54205f; outline-offset: 2px; }
 .till-sheet-body { overflow-y: auto; overscroll-behavior: contain; padding: 8px 2px 4px; display: flex; flex-direction: column; gap: 8px; }
 @media (prefers-reduced-motion: reduce) {
   .till-sheet, .till-sheet-scrim { transition-duration: 0.01ms; }

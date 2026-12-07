@@ -1,6 +1,5 @@
 <template>
   <div class="till-page">
-    <TillMobileBackdrop v-if="isMobile" />
     <header class="page-header">
       <TillMobileTopBar
         v-if="isMobile"
@@ -16,7 +15,7 @@
         <div class="brand-lockup">
           <img src="~/assets/images/rigellogo.png" alt="RigelOS" class="rigel-logo" />
           <span class="brand-divider" aria-hidden="true"></span>
-          <h1>Cloud Till</h1>
+          <h1>POS</h1>
         </div>
         <button
           type="button"
@@ -51,13 +50,15 @@
       </p>
     </header>
 
+    <!-- On a phone this is the only part that scrolls; the header and cart bar stay put. -->
+    <div class="till-body">
     <p v-if="!allowed" role="alert" class="banner banner-error">
       Your signed-in staff identity does not have Till access.
     </p>
 
     <template v-else>
       <section v-if="tillNotSetUp" role="alert" class="banner banner-warn not-set-up">
-        <strong>Cloud Till isn't set up for this pharmacy yet</strong>
+        <strong>POS isn't set up for this pharmacy yet</strong>
         <p>RigelOS hasn't sent its Till data (units, batches, insurance payers) here, so sales can't be completed. Once the pharmacy computer running RigelOS syncs while online, tap Retry at the top.</p>
       </section>
       <!-- Toasts float over the page and clear themselves; hovering holds them. -->
@@ -647,6 +648,14 @@
                 >
                   Cancel split
                 </button>
+                <button
+                  v-if="draft.paymentType !== 1 && draft.payments.length === 1"
+                  type="button"
+                  class="ghost-btn split-btn"
+                  @click="clearUpfrontPayment"
+                >
+                  No upfront payment
+                </button>
               </div>
 
               <p v-if="activePayment && !activePayment.methodId" class="method-prompt" role="status">
@@ -923,12 +932,12 @@
         </div>
       </section>
     </template>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import TillMobileBackdrop from '~/components/till/MobileBackdrop.vue'
 import TillMobileButton from '~/components/till/MobileButton.vue'
 import TillMobileCartBar from '~/components/till/MobileCartBar.vue'
 import TillMobileQty from '~/components/till/MobileQty.vue'
@@ -1088,7 +1097,18 @@ const setSaleType = (value: number) => {
     customerPanelOpen.value = true
     return
   }
+  if (draft.value.paymentType === value) return
   draft.value.paymentType = value
+  // Payments set up for the old sale type do not carry over: a paid sale's automatic cash row
+  // would otherwise turn a credit or insurance sale into one paid in full.
+  draft.value.payments.splice(0)
+  draft.value.cashReceived = ''
+  splitting.value = false
+  activePaymentAmount.value = ''
+  if (cartStep.value === 'pay') {
+    addCashPaymentRow()
+    refitLastPayment()
+  }
 }
 const toggleSaleType = (value: number) => setSaleType(draft.value.paymentType === value ? 1 : value)
 
@@ -1154,7 +1174,8 @@ const selectPaymentMethod = (methodId: string) => {
     try { priorPaid += moneyInput(draft.value.payments[i]!.amount || '0') } catch { /* ignore */ }
   }
   const rem = Math.max(0, due - priorPaid)
-  const amt = activePaymentAmount.value.trim() || (rem > 0 ? (rem / 100).toFixed(2) : '')
+  // Only a paid sale fills in the total; on credit and insurance the cashier types any upfront part.
+  const amt = activePaymentAmount.value.trim() || (draft.value.paymentType === 1 && rem > 0 ? (rem / 100).toFixed(2) : '')
   activePaymentAmount.value = amt
 
   if (activePayment.value) {
@@ -1186,9 +1207,30 @@ const canStartSplit = computed(() =>
   !locked.value && draft.value.payments.length === 1 && !!activePayment.value?.methodId && (total.value ?? 0) > 0,
 )
 
+// A paid sale's last row always carries what is still due. On credit and insurance the cashier
+// types an optional part-payment: keep it, and only trim it if it now exceeds what is due.
 const refitLastPayment = () => {
-  activePaymentAmount.value = remainderForLastPayment(draft.value, total.value ?? 0)
-  if (activePayment.value) activePayment.value.amount = activePaymentAmount.value
+  const remainder = remainderForLastPayment(draft.value, total.value ?? 0)
+  const last = activePayment.value
+  if (draft.value.paymentType !== 1) {
+    // Blank means no upfront payment, and is never filled in for the cashier.
+    const typed = (last ? last.amount : activePaymentAmount.value)?.trim() || ''
+    let pesewas: number | null = null
+    try { pesewas = typed ? moneyInput(typed) : 0 } catch { /* invalid amounts are flagged at checkout */ }
+    const next = pesewas !== null && pesewas > moneyOrZero(remainder) ? remainder : typed
+    activePaymentAmount.value = next
+    if (last) last.amount = next
+    return
+  }
+  activePaymentAmount.value = remainder
+  if (last) last.amount = remainder
+}
+
+// Credit and insurance: drop the upfront payment entirely.
+const clearUpfrontPayment = () => {
+  draft.value.payments.splice(0)
+  activePaymentAmount.value = ''
+  splitting.value = false
 }
 
 const startSplit = () => {
@@ -1271,14 +1313,18 @@ const usedBySplit = (methodId: string) =>
 // The server only takes sales once RigelOS has sent the Till catalog; synced_at marks that.
 const tillNotSetUp = computed(() => !!catalog.value && !catalog.value.synced_at)
 
-const goToPay = () => {
-  if (tillNotSetUp.value) return
-  error.value = ''
-  // Paid sales start on cash, as in RigelOS.
+// Paid sales start on cash, as in RigelOS.
+const addCashPaymentRow = () => {
   const cash = catalog.value?.payment_methods.find(method => method.is_cash)
   if (draft.value.paymentType === 1 && !draft.value.payments.length && cash) {
     draft.value.payments.push({ methodId: String(cash.id), amount: '', reference: '', subtypeId: '', field1: '', field2: '', field3: '' })
   }
+}
+
+const goToPay = () => {
+  if (tillNotSetUp.value) return
+  error.value = ''
+  addCashPaymentRow()
   // The cart or discount may have changed since a payment was set up: re-fit the last row.
   refitLastPayment()
   splitting.value = draft.value.payments.length > 1
@@ -1372,8 +1418,7 @@ watch(customerQuery, value => {
 // Keep the last payment row equal to what is still due when the total moves on the pay step.
 watch(total, value => {
   if (cartStep.value !== 'pay' || value === null || !activePayment.value) return
-  activePaymentAmount.value = remainderForLastPayment(draft.value, value)
-  activePayment.value.amount = activePaymentAmount.value
+  refitLastPayment()
 })
 
 watch(() => draft.value.lines.length, count => {
@@ -1488,6 +1533,11 @@ const isMobile = ref(mobileQuery?.matches ?? false)
 const syncMobile = () => { isMobile.value = !!mobileQuery?.matches }
 onMounted(() => mobileQuery?.addEventListener('change', syncMobile))
 onBeforeUnmount(() => mobileQuery?.removeEventListener('change', syncMobile))
+// On a phone the till is a fixed app screen: the document itself never scrolls or bounces.
+const lockDocument = (on: boolean) => { if (typeof document !== 'undefined') document.documentElement.classList.toggle('till-app', on) }
+onMounted(() => lockDocument(isMobile.value))
+watch(isMobile, lockDocument)
+onBeforeUnmount(() => lockDocument(false))
 
 // Where the page has a plain button or panel, mobile swaps in a pill button, or a bottom sheet.
 // On desktop the same markup renders as a <button> or a <div>, so nothing there changes.
@@ -1601,14 +1651,14 @@ button, input, select {
   min-width: 0;
 }
 button { cursor: pointer; font-weight: 600; transition: background 0.15s ease, border-color 0.15s ease; }
-button:hover:not(:disabled) { background: #f5eef7; border-color: #c4b5cb; }
+button:hover:not(:disabled) { background: #f1f5f9; border-color: #cbd5e1; }
 button:disabled { cursor: not-allowed; opacity: 0.5; }
 button.primary { background: #54205f; border-color: #54205f; color: #ffffff; }
 button.primary:hover:not(:disabled) { background: #42194c; border-color: #42194c; }
 button.ghost-btn { background: #f8fafc; border-color: #e2e8f0; color: #334155; font-size: 0.85rem; padding: 0.4rem 0.75rem; min-height: 38px; }
 button.danger-link { background: transparent; border-color: transparent; color: #be123c; padding: 0.35rem 0.5rem; min-height: 36px; font-size: 0.85rem; }
 button.danger-link:hover:not(:disabled) { background: #fff1f2; }
-:focus-visible { outline: 3px solid #6d28d9; outline-offset: 2px; }
+:focus-visible { outline: 3px solid #54205f; outline-offset: 2px; }
 input, select { display: block; width: 100%; }
 label { display: block; font-size: 0.85rem; font-weight: 600; color: #334155; margin: 0.45rem 0; min-width: 0; }
 label input, label select { margin-top: 0.3rem; font-weight: 450; }
@@ -1726,7 +1776,7 @@ fieldset:disabled { opacity: 0.7; }
   height: 44px;
   margin: 0 auto 0.65rem;
   border-radius: 999px;
-  background: #f5eef7;
+  background: #f1f5f9;
   color: #54205f;
   display: grid;
   place-items: center;
@@ -1746,7 +1796,7 @@ fieldset:disabled { opacity: 0.7; }
   background: #ffffff;
 }
 .result-row.is-unavailable { opacity: 0.6; background: #f8fafc; }
-.result-row.is-highlighted { background: #f5eef7; box-shadow: inset 3px 0 0 #54205f; }
+.result-row.is-highlighted { background: #f1f5f9; box-shadow: inset 3px 0 0 #54205f; }
 
 .shortcut-hint { margin: 0.5rem 0 0; font-size: 0.75rem; color: #64748b; line-height: 1.9; }
 kbd {
@@ -1798,7 +1848,7 @@ kbd {
   font-size: 0.72rem;
   font-weight: 700;
   color: #54205f;
-  background: #f5eef7;
+  background: #f1f5f9;
   padding: 0.15rem 0.5rem;
   border-radius: 999px;
 }
@@ -1807,8 +1857,8 @@ kbd {
   min-height: 38px;
   padding: 0.35rem 0.85rem;
   border-radius: 999px;
-  background: #f5eef7;
-  border-color: #e9d5ff;
+  background: #f1f5f9;
+  border-color: #e2e8f0;
   color: #54205f;
   font-size: 0.85rem;
 }
@@ -1820,7 +1870,7 @@ kbd {
   border-radius: 16px;
   padding: 0.95rem;
   margin-bottom: 0.85rem;
-  box-shadow: 0 10px 25px -5px rgba(84, 32, 95, 0.15);
+  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.12);
 }
 .compact-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.75rem; }
 .icon-close { min-height: 34px; width: 34px; padding: 0; border-radius: 999px; border-color: #e2e8f0; font-size: 1.15rem; line-height: 1; }
@@ -1838,7 +1888,7 @@ kbd {
 .promo-tag { font-style: normal; font-size: 0.7rem; font-weight: 700; color: #15803d; background: #ecfdf5; padding: 0.1rem 0.4rem; border-radius: 999px; margin-left: 0.35rem; }
 .customer-quick-list { display: flex; flex-direction: column; gap: 0.35rem; margin: 0.5rem 0 0.75rem; max-height: 180px; overflow-y: auto; }
 .customer-option { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; text-align: left; padding: 0.5rem 0.75rem; min-height: 40px; border-radius: 10px; border: 1px solid #e2e8f0; background: #ffffff; font-weight: 500; font-size: 0.85rem; }
-.customer-option.is-selected { border-color: #54205f; background: #f5eef7; color: #54205f; font-weight: 650; }
+.customer-option.is-selected { border-color: #54205f; background: #f1f5f9; color: #54205f; font-weight: 650; }
 .pay-mode-note { text-align: right; }
 .pay-mode-note span { display: block; font-size: 0.75rem; color: #64748b; }
 .pay-mode-note strong { font-size: 1rem; color: #172033; }
@@ -1888,7 +1938,7 @@ kbd {
 .method-prompt { margin: 0 0 0.25rem; font-size: 0.85rem; font-weight: 600; color: #54205f; }
 .split-start { display: flex; justify-content: flex-end; margin-bottom: 0.25rem; }
 .split-pills { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.65rem; }
-.split-pill { display: inline-flex; align-items: center; gap: 0.35rem; background: #f5eef7; color: #54205f; border: 1px solid #e9d5ff; padding: 0.25rem 0.6rem; border-radius: 999px; font-size: 0.8rem; font-weight: 650; }
+.split-pill { display: inline-flex; align-items: center; gap: 0.35rem; background: #f1f5f9; color: #54205f; border: 1px solid #e2e8f0; padding: 0.25rem 0.6rem; border-radius: 999px; font-size: 0.8rem; font-weight: 650; }
 .split-pill button { border: 0; background: transparent; color: inherit; min-height: 20px; width: 20px; padding: 0; font-size: 1rem; }
 
 .empty-cart-note { text-align: center; color: #64748b; font-size: 0.88rem; padding: 1.5rem 0.5rem; }
@@ -2039,7 +2089,6 @@ dd { margin: 0; }
 #till-product-search::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
 
 @media (max-width: 1023px) {
-  .till-page { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
   .segmented-nav { width: 100%; }
   .segmented-nav button { flex: 1; }
   .pos-card .checkout-bar { display: none; }
@@ -2071,11 +2120,37 @@ dd { margin: 0; }
    Performance rule for everything in here: no `filter` or `backdrop-filter`, and only `transform` / `opacity` animate.
    A blurred or filtered layer is re-drawn on every scroll frame, which is what made the old glass layout crawl. */
 @media (max-width: 1023px) {
-  /* The colour behind the bars fills the screen even when the sale is short (the layout pads the page ~5rem). */
-  /* Light only: the surfaces are drawn for a light page, so a dark-mode phone must not recolour form controls. */
-  .till-page { color-scheme: only light; position: relative; isolation: isolate; padding-top: 0.25rem; min-height: calc(100dvh - 5rem); }
-  .page-header { margin-bottom: 0.75rem; }
-  .mobile-top { flex: 1 1 100%; }
+  /* A fixed app screen on solid white: the header stays put and only .till-body scrolls, and only when it
+     has more than fits. Light only, so a dark-mode phone does not recolour form controls. */
+  .till-page {
+    color-scheme: only light;
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    max-width: none;
+    padding: 0;
+    overflow: hidden;
+    background: #ffffff;
+  }
+  .page-header {
+    flex: none;
+    margin: 0;
+    padding: calc(env(safe-area-inset-top) + 0.75rem) 0.75rem 0.6rem;
+    background: #ffffff;
+  }
+  /* Leaves room on the left for the layout's menu button, which sits on the same row. */
+  .mobile-top { flex: 1 1 0; margin-left: 3.25rem; min-width: 0; }
+  .till-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: 0.25rem 0.75rem calc(96px + env(safe-area-inset-bottom));
+  }
+  :global(html.till-app), :global(html.till-app body) { height: 100%; overflow: hidden; overscroll-behavior: none; background: #ffffff; }
   .sale-workspace { max-width: none; }
 
   /* The workspace stops being one big card; its parts are the cards. */
@@ -2089,8 +2164,8 @@ dd { margin: 0; }
     border-radius: 999px;
     min-height: 48px;
     padding-left: 1.15rem;
-    background: rgba(255, 255, 255, 0.9);
-    border: 1px solid rgba(255, 255, 255, 0.95);
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
     box-shadow: 0 1px 2px rgba(23, 32, 51, 0.07), inset 0 0 0 1px rgba(23, 32, 51, 0.05);
   }
   .search-dropdown { margin-top: 0; padding: 0.15rem 0.6rem; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 20px; box-shadow: 0 1px 2px rgba(23, 32, 51, 0.04); }
@@ -2100,11 +2175,11 @@ dd { margin: 0; }
   .result-row.is-highlighted { background: transparent; box-shadow: none; }
   .result-row h3 { font-size: 0.9rem; line-height: 1.25; }
   .result-row :deep(.till-btn.till-btn) { flex: none; min-width: 4rem; white-space: nowrap; }
-  .in-cart-pill { background: rgba(84, 32, 95, 0.12); }
+  .in-cart-pill { background: rgba(15, 23, 42, 0.06); }
 
   /* Nothing in the sale yet. */
-  .empty-state { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.25rem; padding: 2rem 1.4rem 1.8rem; margin-top: 0.5rem; border: 1.5px dashed #d3bddb; border-radius: 26px; background: rgba(255, 255, 255, 0.55); }
-  .empty-state-icon { width: 64px; height: 64px; border-radius: 22px; display: grid; place-items: center; margin-bottom: 0.5rem; color: #54205f; background: linear-gradient(145deg, rgba(192, 115, 167, 0.22), rgba(84, 32, 95, 0.1)); }
+  .empty-state { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.25rem; padding: 2rem 1.4rem 1.8rem; margin-top: 0.5rem; border: 1.5px dashed #cbd5e1; border-radius: 26px; background: #ffffff; }
+  .empty-state-icon { width: 64px; height: 64px; border-radius: 22px; display: grid; place-items: center; margin-bottom: 0.5rem; color: #54205f; background: #f1f5f9; }
   .empty-state h3 { font-size: 1rem; }
   .empty-state p { margin: 0; max-width: 16rem; font-size: 0.82rem; line-height: 1.45; color: #64748b; }
 
@@ -2122,15 +2197,15 @@ dd { margin: 0; }
   .compact-meta, .compact-batches { border-top-color: rgba(23, 32, 51, 0.1); }
   .customer-drawer { border-top: 0; margin-top: 0; padding-top: 0; }
   .customer-quick-list { max-height: none; }
-  .customer-option { background: rgba(255, 255, 255, 0.6); border-color: rgba(23, 32, 51, 0.1); border-radius: 16px; min-height: 48px; padding: 0.6rem 0.85rem; }
-  .customer-option.is-selected { background: rgba(84, 32, 95, 0.1); border-color: #54205f; }
+  .customer-option { background: #ffffff; border-color: rgba(23, 32, 51, 0.1); border-radius: 16px; min-height: 48px; padding: 0.6rem 0.85rem; }
+  .customer-option.is-selected { background: rgba(15, 23, 42, 0.06); border-color: #54205f; }
   .compact-controls :deep(.till-qty) { flex: none; }
 
   /* Pay step. */
   .pay-summary-hero { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 20px; padding: 0.95rem 1rem; box-shadow: 0 1px 2px rgba(23, 32, 51, 0.04); align-items: flex-end; }
   .pay-summary-hero strong { font-size: 2.1rem; line-height: 1.05; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
   .link-btn { text-decoration: underline; text-underline-offset: 3px; font-weight: 600; font-size: 0.82rem; }
-  .chip-btn { border-radius: 999px; background: rgba(255, 255, 255, 0.8); border-color: rgba(23, 32, 51, 0.1); }
+  .chip-btn { border-radius: 999px; background: #ffffff; border-color: rgba(23, 32, 51, 0.1); }
   .chip-btn.is-active { background: #54205f; border-color: #54205f; color: #ffffff; }
   .method-chips .chip-btn { border-radius: 999px; }
   .method-extras, .pay-field-row { background: #ffffff; border-color: #e2e8f0; border-radius: 20px; }
@@ -2141,9 +2216,9 @@ dd { margin: 0; }
   .change-readout span { color: inherit; font-size: 0.85rem; }
   .change-readout.is-short { background: #fee2e2; color: #991b1b; }
   .inline-discount-bar { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 20px; padding: 0.7rem 0.9rem; }
-  .split-pill { background: rgba(84, 32, 95, 0.1); border-color: transparent; }
+  .split-pill { background: rgba(15, 23, 42, 0.06); border-color: transparent; }
   button.ghost-btn, button.primary { border-radius: 999px; }
-  button.ghost-btn { background: rgba(255, 255, 255, 0.8); border-color: rgba(23, 32, 51, 0.1); }
+  button.ghost-btn { background: #ffffff; border-color: rgba(23, 32, 51, 0.1); }
 
   /* Review, history and receipt. */
   .review-receipt, .history-card { border-radius: 22px; border-style: solid; border-color: #e2e8f0; box-shadow: 0 1px 2px rgba(23, 32, 51, 0.04); }
@@ -2165,7 +2240,9 @@ dd { margin: 0; }
 
 @media print {
   :global(.sidebar), :global(.company-layout button), .page-header, .sale-workspace, .receipt-actions, .shortcut-hint, .pending, .banner, .mobile-pane-nav, .mobile-cart-summary { display: none !important; }
-  :global(.main-content) { margin: 0 !important; width: 100% !important; }
+  :global(.main-content) { margin: 0 !important; width: 100% !important; height: auto !important; }
+  :global(html.till-app), :global(html.till-app body) { height: auto !important; overflow: visible !important; }
+  .till-page, .till-body { height: auto !important; overflow: visible !important; padding: 0 !important; }
   .receipt { border: 0; margin: 0; max-width: none; box-shadow: none; }
 }
 </style>

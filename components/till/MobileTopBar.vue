@@ -47,9 +47,9 @@ const emit = defineEmits<{ sync: [] }>()
   gap: 0.6rem;
   padding: 0.45rem 0.5rem 0.45rem 0.9rem;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.82);
-  border: 1px solid rgba(255, 255, 255, 0.92);
-  box-shadow: 0 1px 2px rgba(23, 32, 51, 0.06), 0 8px 22px -12px rgba(84, 32, 95, 0.25);
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 2px rgba(23, 32, 51, 0.06), 0 8px 22px -12px rgba(15, 23, 42, 0.12);
 }
 .till-top-brand { display: flex; align-items: center; gap: 0.55rem; min-width: 0; }
 .till-top-brand > div { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
@@ -78,7 +78,7 @@ const emit = defineEmits<{ sync: [] }>()
 }
 .till-top .till-top-sync:active:not(:disabled) { transform: scale(0.96); }
 .till-top .till-top-sync:disabled { opacity: 0.7; cursor: progress; }
-.till-top .till-top-sync:focus-visible { outline: 3px solid #6d28d9; outline-offset: 2px; }
+.till-top .till-top-sync:focus-visible { outline: 3px solid #54205f; outline-offset: 2px; }
 .till-top-dot { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2); }
 .till-top-sync[data-state='warn'] .till-top-dot { background: #f59e0b; box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.22); }
 .till-top-sync[data-state='error'] .till-top-dot { background: #e11d48; box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.2); }
