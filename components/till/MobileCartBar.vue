@@ -50,12 +50,12 @@ const emit = defineEmits<{ action: [] }>()
   border-radius: 999px;
   /* Fully opaque: page text scrolls under this bar, and a see-through bar (with no blur to soften it) ghosts that text. */
   background: #ffffff;
-  border: 1px solid #ffffff;
-  box-shadow: 0 1px 2px rgba(23, 32, 51, 0.08), 0 10px 28px -10px rgba(15, 23, 42, 0.12);
+  border: 1px solid var(--pos-purple-edge, #c2aee1);
+  box-shadow: 0 1px 2px rgba(23, 32, 51, 0.08), 0 10px 28px -10px rgba(120, 81, 179, 0.3);
 }
 .till-bar-total { min-width: 0; flex: 1; }
 .till-bar-total span { display: block; font-size: 0.74rem; color: #475569; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.till-bar-total strong { display: block; font-size: 1.15rem; line-height: 1.25; }
+.till-bar-total strong { display: block; font-size: 1.15rem; line-height: 1.25; color: var(--pos-purple, #7851b3); }
 .till-bar .till-bar-action {
   flex-shrink: 0;
   display: inline-flex;
@@ -67,7 +67,7 @@ const emit = defineEmits<{ action: [] }>()
   padding: 0 20px;
   border: 0;
   border-radius: 999px;
-  background: #54205f;
+  background: var(--pos-purple, #7851b3);
   color: #ffffff;
   font: inherit;
   font-size: 0.95rem;
@@ -81,7 +81,7 @@ const emit = defineEmits<{ action: [] }>()
 .till-bar .till-bar-action:active:not(:disabled) { transform: scale(0.96); }
 /* Disabled is plain grey, not a faded brand colour. */
 .till-bar .till-bar-action:disabled { background: #e2e8f0; color: #94a3b8; box-shadow: none; cursor: not-allowed; }
-.till-bar .till-bar-action:focus-visible { outline: 3px solid #54205f; outline-offset: 2px; }
+.till-bar .till-bar-action:focus-visible { outline: 3px solid var(--pos-purple, #7851b3); outline-offset: 2px; }
 .till-bar-spin {
   width: 14px;
   height: 14px;

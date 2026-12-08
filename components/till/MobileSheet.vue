@@ -65,7 +65,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
   transition: transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .till-sheet-layer.is-open .till-sheet { transform: none; }
-.till-sheet-grab { flex: none; width: 38px; height: 5px; margin: 2px auto 8px; border-radius: 3px; background: rgba(23, 32, 51, 0.25); }
+.till-sheet-grab { flex: none; width: 38px; height: 5px; margin: 2px auto 8px; border-radius: 3px; background: var(--pos-purple-edge, #c2aee1); }
 .till-sheet-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .till-sheet-head h3 { margin: 0; font-size: 1rem; font-weight: 650; line-height: 1.25; min-width: 0; overflow-wrap: anywhere; }
 .till-sheet .till-sheet-close {
@@ -86,7 +86,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
   transition: transform 0.12s ease-out;
 }
 .till-sheet .till-sheet-close:active { transform: scale(0.96); }
-.till-sheet .till-sheet-close:focus-visible { outline: 3px solid #54205f; outline-offset: 2px; }
+.till-sheet .till-sheet-close:focus-visible { outline: 3px solid var(--pos-purple, #7851b3); outline-offset: 2px; }
 .till-sheet-body { overflow-y: auto; overscroll-behavior: contain; padding: 8px 2px 4px; display: flex; flex-direction: column; gap: 8px; }
 @media (prefers-reduced-motion: reduce) {
   .till-sheet, .till-sheet-scrim { transition-duration: 0.01ms; }

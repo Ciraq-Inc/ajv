@@ -71,8 +71,8 @@ const blocked = computed(() => props.loading || (attrs.disabled !== undefined &&
 .till-btn.till-btn.is-lg { --tb-h: 48px; --tb-px: 22px; font-size: 1rem; }
 
 .till-btn.till-btn.is-filled {
-  background: #54205f;
-  border-color: #54205f;
+  background: var(--pos-purple, #7851b3);
+  border-color: var(--pos-purple, #7851b3);
   color: #ffffff;
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
 }
@@ -83,12 +83,12 @@ const blocked = computed(() => props.loading || (attrs.disabled !== undefined &&
 .till-btn.till-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 /* A disabled filled button is plain grey, not a faded brand colour. */
 .till-btn.till-btn.is-filled:disabled { opacity: 1; background: #e2e8f0; border-color: #e2e8f0; color: #94a3b8; box-shadow: none; }
-.till-btn.till-btn:focus-visible { outline: 3px solid #54205f; outline-offset: 2px; }
+.till-btn.till-btn:focus-visible { outline: 3px solid var(--pos-purple, #7851b3); outline-offset: 2px; }
 
 /* Hover only where a pointer can hover: on a phone it would stick after a tap. */
 @media (hover: hover) and (pointer: fine) {
   .till-btn.till-btn.is-glass:hover:not(:disabled) { background: #f8fafc; }
-  .till-btn.till-btn.is-filled:hover:not(:disabled) { background: #42194c; border-color: #42194c; }
+  .till-btn.till-btn.is-filled:hover:not(:disabled) { background: var(--pos-purple-dark, #5e3d96); border-color: var(--pos-purple-dark, #5e3d96); }
 }
 
 .till-btn-spin {
