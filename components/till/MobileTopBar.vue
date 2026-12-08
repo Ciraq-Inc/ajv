@@ -48,12 +48,12 @@ const emit = defineEmits<{ sync: [] }>()
   padding: 0.45rem 0.5rem 0.45rem 0.9rem;
   border-radius: 999px;
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--pos-purple-edge, #c2aee1);
   box-shadow: 0 1px 2px rgba(23, 32, 51, 0.06), 0 8px 22px -12px rgba(15, 23, 42, 0.12);
 }
 .till-top-brand { display: flex; align-items: center; gap: 0.55rem; min-width: 0; }
 .till-top-brand > div { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
-.till-top-brand b { font-size: 0.95rem; }
+.till-top-brand b { font-size: 0.95rem; color: var(--pos-purple, #7851b3); }
 .till-top-brand small { font-size: 0.7rem; color: #64748b; max-width: 9.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .till-top-mark { height: 28px; width: auto; object-fit: contain; flex: none; }
 .till-top .till-top-sync {
@@ -65,7 +65,7 @@ const emit = defineEmits<{ sync: [] }>()
   padding: 0 14px;
   border: 0;
   border-radius: 999px;
-  background: rgba(23, 32, 51, 0.06);
+  background: var(--pos-purple-soft, #f4f0fa);
   color: inherit;
   font: inherit;
   font-size: 0.75rem;
@@ -78,7 +78,7 @@ const emit = defineEmits<{ sync: [] }>()
 }
 .till-top .till-top-sync:active:not(:disabled) { transform: scale(0.96); }
 .till-top .till-top-sync:disabled { opacity: 0.7; cursor: progress; }
-.till-top .till-top-sync:focus-visible { outline: 3px solid #54205f; outline-offset: 2px; }
+.till-top .till-top-sync:focus-visible { outline: 3px solid var(--pos-purple, #7851b3); outline-offset: 2px; }
 .till-top-dot { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2); }
 .till-top-sync[data-state='warn'] .till-top-dot { background: #f59e0b; box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.22); }
 .till-top-sync[data-state='error'] .till-top-dot { background: #e11d48; box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.2); }

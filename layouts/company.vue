@@ -859,6 +859,10 @@ watch(() => route.path, refreshHoursStatus)
   }
 }
 
+/* The POS page is solid white on every screen size (the other pages keep the soft theme tint). */
+.company-layout.is-till { background: #ffffff; }
+.is-till .page-content { background: #ffffff; }
+
 /* Cloud Till on a phone is a fixed app screen: no top gap, no page scroll. The till page pads its own
    header and puts the menu button on the same row as its top bar. */
 @media (max-width: 1023px) {
