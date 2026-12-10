@@ -178,9 +178,10 @@
           <span class="font-semibold">Generation Error:</span> {{ item.generation_error }}
         </p>
 
-        <div v-if="item.file_name || item.summary_file_name" class="flex flex-wrap items-center gap-3 text-xs text-emerald-700 font-medium">
+        <div v-if="item.file_name || item.summary_file_name || item.locations_file_name" class="flex flex-wrap items-center gap-3 text-xs text-emerald-700 font-medium">
           <span v-if="item.file_name">Raw: {{ item.file_name }}</span>
           <span v-if="item.summary_file_name">Summary: {{ item.summary_file_name }}</span>
+          <span v-if="item.locations_file_name">Locations: {{ item.locations_file_name }}</span>
           <span v-if="item.fulfilled_by_username" class="text-slate-500 font-normal">by @{{ item.fulfilled_by_username }}</span>
         </div>
       </div>
