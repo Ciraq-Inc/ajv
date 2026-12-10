@@ -46,9 +46,8 @@ const gridStyle = computed(() => ({ gridTemplateColumns: `repeat(${props.items.l
   box-sizing: border-box;
   padding: 4px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.62);
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 1px 2px rgba(23, 32, 51, 0.06), inset 0 0 0 1px rgba(23, 32, 51, 0.05);
+  background: var(--pos-purple-soft, #f4f0fa);
+  border: 1px solid var(--pos-purple-mid, #e6dcf5);
 }
 .till-seg-thumb {
   position: absolute;
@@ -56,8 +55,8 @@ const gridStyle = computed(() => ({ gridTemplateColumns: `repeat(${props.items.l
   bottom: 4px;
   left: 4px;
   border-radius: 999px;
-  background: #ffffff;
-  box-shadow: 0 1px 3px rgba(23, 32, 51, 0.16), 0 4px 12px -4px rgba(84, 32, 95, 0.28);
+  background: var(--pos-purple, #7851b3);
+  box-shadow: 0 2px 8px -2px rgba(120, 81, 179, 0.45);
   /* transform and opacity only */
   transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.15s ease;
   pointer-events: none;
@@ -86,8 +85,8 @@ const gridStyle = computed(() => ({ gridTemplateColumns: `repeat(${props.items.l
   -webkit-user-select: none;
   transition: color 0.18s ease;
 }
-.till-seg .till-seg-tab.is-current { color: #54205f; }
-.till-seg .till-seg-tab:focus-visible { outline: 3px solid #6d28d9; outline-offset: -3px; }
+.till-seg .till-seg-tab.is-current { color: #ffffff; }
+.till-seg .till-seg-tab:focus-visible { outline: 3px solid var(--pos-purple-dark, #5e3d96); outline-offset: -3px; }
 @media (prefers-reduced-motion: reduce) {
   .till-seg-thumb, .till-seg .till-seg-tab { transition-duration: 0.01ms; }
 }

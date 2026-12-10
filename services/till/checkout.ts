@@ -78,7 +78,8 @@ export const buildCheckout = (draft: TillDraft, catalog: TillCatalog, requestId:
       ...(batches.length ? { batches } : {}),
     }
   })
-  const payments = draft.payments.map((payment) => {
+  // On credit and insurance a payment row left blank means no upfront payment.
+  const payments = draft.payments.filter((payment) => draft.paymentType === 1 || payment.amount?.trim()).map((payment) => {
     const method = catalog.payment_methods.find((entry) => String(entry.id) === payment.methodId)
     const amountLabel = payment.amount?.trim() ? ` for the GH₵${payment.amount.trim()} payment` : ''
     if (!payment.methodId) throw new Error(`Choose a payment method${amountLabel}.`)

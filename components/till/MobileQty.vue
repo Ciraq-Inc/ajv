@@ -42,8 +42,8 @@ const emit = defineEmits<{ 'update:modelValue': [value: string]; step: [by: numb
   padding: 3px;
   border-radius: 999px;
   color: #172033;
-  background: rgba(255, 255, 255, 0.82);
-  border: 1px solid rgba(255, 255, 255, 0.92);
+  background: #ffffff;
+  border: 1px solid var(--pos-purple-edge, #c2aee1);
   box-shadow: 0 1px 2px rgba(23, 32, 51, 0.08), inset 0 0 0 1px rgba(23, 32, 51, 0.05);
 }
 /* Two classes + the scope attribute: outranks the page's global `button` / `input` rules (44px tall, bordered, padded). */
@@ -58,17 +58,17 @@ const emit = defineEmits<{ 'update:modelValue': [value: string]; step: [by: numb
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: rgba(23, 32, 51, 0.06);
-  color: inherit;
+  background: var(--pos-purple-soft, #f4f0fa);
+  color: var(--pos-purple, #7851b3);
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   transition: transform 0.12s ease-out, background-color 0.15s ease, opacity 0.15s ease;
 }
 .till-qty .till-qty-step svg { width: 16px; height: 16px; }
-.till-qty .till-qty-step:active:not(:disabled) { transform: scale(0.9); background: rgba(84, 32, 95, 0.14); }
+.till-qty .till-qty-step:active:not(:disabled) { transform: scale(0.9); background: var(--pos-purple-mid, #e6dcf5); }
 .till-qty .till-qty-step:disabled { opacity: 0.4; cursor: not-allowed; }
-.till-qty .till-qty-step:focus-visible { outline: 3px solid #6d28d9; outline-offset: 1px; }
+.till-qty .till-qty-step:focus-visible { outline: 3px solid var(--pos-purple, #7851b3); outline-offset: 1px; }
 .till-qty .till-qty-input {
   width: 3.4rem;
   min-width: 0;
@@ -84,7 +84,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: string]; step: [by: numb
   text-align: center;
   padding: 0;
 }
-.till-qty .till-qty-input:focus-visible { outline: 2px solid #54205f; outline-offset: 1px; }
+.till-qty .till-qty-input:focus-visible { outline: 2px solid var(--pos-purple, #7851b3); outline-offset: 1px; }
 .till-qty .till-qty-input:disabled { opacity: 0.6; }
 @media (prefers-reduced-motion: reduce) { .till-qty .till-qty-step { transition: none; } }
 </style>

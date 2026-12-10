@@ -19,6 +19,8 @@ export interface AdminDataRequestRow {
   file_size?: number | null;
   summary_file_name?: string | null;
   summary_file_size?: number | null;
+  locations_file_name?: string | null;
+  locations_file_size?: number | null;
   fulfilled_by_username?: string | null;
   fulfilled_at?: string | null;
   rejection_reason?: string | null;

@@ -1,5 +1,5 @@
 <template>
-  <div class="company-layout" :style="themeVars">
+  <div class="company-layout" :class="{ 'is-till': isOnTillPage }" :style="themeVars">
     <a href="#main-content" class="skip-link">Skip to main content</a>
     <!-- Mobile Overlay -->
     <div v-if="mobileMenuOpen" class="mobile-overlay" @click="closeMobileMenu"></div>
@@ -231,7 +231,7 @@ const allNavigationSections = computed(() => [
     items: [
       {
         path: servicePath('till'),
-        label: 'Cloud Till',
+        label: 'POS',
         icon: BanknotesIcon,
       },
       {
@@ -859,10 +859,33 @@ watch(() => route.path, refreshHoursStatus)
   }
 }
 
+/* The POS page is solid white on every screen size (the other pages keep the soft theme tint). */
+.company-layout.is-till { background: #ffffff; }
+.is-till .page-content { background: #ffffff; }
+
+/* Cloud Till on a phone is a fixed app screen: no top gap, no page scroll. The till page pads its own
+   header and puts the menu button on the same row as its top bar. */
+@media (max-width: 1023px) {
+  .company-layout.is-till { height: 100dvh; min-height: 0; overflow: hidden; background: #ffffff; }
+  .is-till .main-content { height: 100dvh; min-height: 0; overflow: hidden; }
+  .is-till .page-content { padding: 0; height: 100%; min-height: 0; overflow: hidden; background: #ffffff; scrollbar-gutter: auto; }
+  .is-till .floating-menu-btn {
+    top: calc(env(safe-area-inset-top) + 0.75rem);
+    left: 0.75rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    backdrop-filter: none;
+  }
+}
+
 @media (max-width: 640px) {
   .page-content {
     padding: 4.25rem 0.75rem 0.75rem;
   }
+  .is-till .page-content { padding: 0; }
 
   .sidebar {
     width: 85vw;
