@@ -19,10 +19,14 @@ export interface DataRequestRow {
   file_size?: number | null;
   summary_file_name?: string | null;
   summary_file_size?: number | null;
+  locations_file_name?: string | null;
+  locations_file_size?: number | null;
   fulfilled_at?: string | null;
   rejection_reason?: string | null;
   created_at: string;
 }
+
+export type DownloadKind = 'raw' | 'summary' | 'locations';
 
 export interface CreateDataRequestInput {
   report_type?: 'sales' | 'purchases';
@@ -43,7 +47,7 @@ export const createDataRequestsService = (api: ApiInstance) => ({
   async downloadRequest(
     id: number,
     fileName?: string | null,
-    kind: 'raw' | 'summary' = 'raw',
+    kind: DownloadKind = 'raw',
     onProgress?: (progress: DownloadProgress) => void,
     fallbackTotalBytes?: number | null
   ): Promise<void> {
@@ -66,7 +70,7 @@ export const createDataRequestsService = (api: ApiInstance) => ({
       // Fall back to authenticated stream download if presigned URL fails
     }
 
-    const query = kind === 'summary' ? '?kind=summary' : '';
+    const query = kind === 'raw' ? '' : `?kind=${kind}`;
     const blob = await api.getBlob(`/api/data-consumer/requests/${id}/download${query}`, undefined, {
       onProgress,
       fallbackTotalBytes,

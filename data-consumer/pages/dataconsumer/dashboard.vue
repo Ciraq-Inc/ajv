@@ -103,6 +103,16 @@
             </div>
             <div class="request-action">
               <Button
+                v-if="item.locations_file_name"
+                variant="glass"
+                :loading="downloadingKey === `${item.id}-locations`"
+                :disabled="downloadingKey === `${item.id}-locations`"
+                @click="handleDownload(item, 'locations')"
+              >
+                <template #icon><ArrowDownTrayIcon /></template>
+                Locations
+              </Button>
+              <Button
                 v-if="item.summary_file_name"
                 variant="glass"
                 :loading="downloadingKey === `${item.id}-summary`"
@@ -129,7 +139,7 @@
             class="download-progress-wrap"
           >
             <div class="download-progress-meta">
-              <span>Downloading {{ downloadingKey.endsWith('-summary') ? 'Summary' : 'Raw Data' }}…</span>
+              <span>Downloading {{ downloadingKey.endsWith('-locations') ? 'Locations' : downloadingKey.endsWith('-summary') ? 'Summary' : 'Raw Data' }}…</span>
               <span class="tabular-nums">
                 <template v-if="downloadProgress.percent !== null">{{ downloadProgress.percent }}% · </template>
                 {{ formatSize(downloadProgress.loaded) }}
@@ -312,20 +322,23 @@ const fetchRequests = async () => {
   }
 };
 
-const handleDownload = async (item: DataRequestRow, kind: 'raw' | 'summary' = 'raw') => {
+const handleDownload = async (item: DataRequestRow, kind: 'raw' | 'summary' | 'locations' = 'raw') => {
+  const fileMeta = {
+    raw: { name: item.file_name, size: item.file_size },
+    summary: { name: item.summary_file_name, size: item.summary_file_size },
+    locations: { name: item.locations_file_name, size: item.locations_file_size },
+  }[kind];
   downloadingKey.value = `${item.id}-${kind}`;
   downloadProgress.value = {
     loaded: 0,
-    total: kind === 'summary' ? (item.summary_file_size ?? null) : (item.file_size ?? null),
+    total: fileMeta.size ?? null,
     percent: 0,
   };
   error.value = '';
   try {
-    const fileName = kind === 'summary' ? item.summary_file_name : item.file_name;
-    const expectedSize = kind === 'summary' ? item.summary_file_size : item.file_size;
-    await requestsService.downloadRequest(item.id, fileName, kind, (progress) => {
+    await requestsService.downloadRequest(item.id, fileMeta.name, kind, (progress) => {
       downloadProgress.value = progress;
-    }, expectedSize);
+    }, fileMeta.size);
   } catch (err: any) {
     error.value = err?.data?.message || err?.message || 'Failed to download dataset.';
   } finally {

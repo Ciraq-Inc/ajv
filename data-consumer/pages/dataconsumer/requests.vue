@@ -89,10 +89,26 @@
                 · Summary: {{ reqItem.summary_file_name }}
                 <span v-if="reqItem.summary_file_size">({{ formatSize(reqItem.summary_file_size) }})</span>
               </span>
+              <span v-if="reqItem.locations_file_name">
+                · Locations: {{ reqItem.locations_file_name }}
+                <span v-if="reqItem.locations_file_size">({{ formatSize(reqItem.locations_file_size) }})</span>
+              </span>
             </p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <Button
+              v-if="reqItem.status === 'ready' && reqItem.locations_file_name"
+              variant="glass"
+              :loading="downloadingKey === `${reqItem.id}-locations`"
+              :disabled="downloadingKey === `${reqItem.id}-locations`"
+              @click="handleDownload(reqItem, 'locations')"
+            >
+              <template #icon>
+                <ArrowDownTrayIcon class="w-4 h-4" />
+              </template>
+              {{ downloadingKey === `${reqItem.id}-locations` ? 'Downloading…' : 'Locations' }}
+            </Button>
             <Button
               v-if="reqItem.status === 'ready' && reqItem.summary_file_name"
               variant="glass"
@@ -131,7 +147,7 @@
           class="mt-3 pt-3 border-t border-slate-200/70 space-y-1.5"
         >
           <div class="flex items-center justify-between text-xs text-slate-600 font-medium">
-            <span>Downloading {{ downloadingKey.endsWith('-summary') ? 'Summary' : 'Raw Data' }}…</span>
+            <span>Downloading {{ downloadingKey.endsWith('-locations') ? 'Locations' : downloadingKey.endsWith('-summary') ? 'Summary' : 'Raw Data' }}…</span>
             <span class="tabular-nums">
               <template v-if="downloadProgress.percent !== null">{{ downloadProgress.percent }}% · </template>
               {{ formatSize(downloadProgress.loaded) }}
@@ -200,16 +216,19 @@ const loadRequests = async (): Promise<void> => {
   }
 };
 
-const handleDownload = async (item: DataRequestRow, kind: 'raw' | 'summary' = 'raw'): Promise<void> => {
+const handleDownload = async (item: DataRequestRow, kind: 'raw' | 'summary' | 'locations' = 'raw'): Promise<void> => {
+  const fileMeta = {
+    raw: { name: item.file_name, size: item.file_size },
+    summary: { name: item.summary_file_name, size: item.summary_file_size },
+    locations: { name: item.locations_file_name, size: item.locations_file_size },
+  }[kind];
   downloadingKey.value = `${item.id}-${kind}`;
-  downloadProgress.value = { loaded: 0, total: kind === 'summary' ? (item.summary_file_size ?? null) : (item.file_size ?? null), percent: 0 };
+  downloadProgress.value = { loaded: 0, total: fileMeta.size ?? null, percent: 0 };
   error.value = '';
   try {
-    const fileName = kind === 'summary' ? item.summary_file_name : item.file_name;
-    const expectedSize = kind === 'summary' ? item.summary_file_size : item.file_size;
-    await service.downloadRequest(item.id, fileName, kind, (progress) => {
+    await service.downloadRequest(item.id, fileMeta.name, kind, (progress) => {
       downloadProgress.value = progress;
-    }, expectedSize);
+    }, fileMeta.size);
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'Failed to download file';
   } finally {
