@@ -44,7 +44,7 @@ const shortages = [
 const supplierOrders = [
   { id: 'so-1', ref: 'SO-1', supplier_name: 'MedRx Chemist', buyer_name: 'Beta Pharmacy', status: 'new', rider_name: null, item_count: 3, created_at: new Date(Date.now() - 2 * 3600e3).toISOString() },
   { id: 'so-2', ref: 'SO-2', supplier_name: 'MedRx Chemist', buyer_name: 'City Pharmacy', status: 'confirmed', driver_id: null, rider_name: null, item_count: 2, created_at: new Date().toISOString() },
-  { id: 'so-3', ref: 'SO-3', supplier_name: 'Spintex Chemist', buyer_name: 'Beta Pharmacy', status: 'packed', rider_name: 'Kofi Rider', driver_id: 4, item_count: 1, created_at: new Date().toISOString() },
+  { id: 'so-3', ref: 'SO-3', supplier_name: 'Spintex Chemist', buyer_name: 'Beta Pharmacy', status: 'packed', rider_name: 'Kofi Rider', driver_id: 4, pickup_code: '3999', item_count: 1, created_at: new Date().toISOString() },
   { id: 'so-4', ref: 'SO-4', supplier_name: 'Spintex Chemist', buyer_name: 'Beta Pharmacy', status: 'picked_up', rider_name: 'Kofi Rider', driver_id: 4, item_count: 1, created_at: new Date().toISOString() },
 ];
 const riders = [{ id: 9, name: 'Kojo Mensah' }, { id: 12, name: 'Ama Boateng' }];
@@ -246,6 +246,13 @@ describe('admin wholesale sourcing desk', () => {
       expect(w.find('[data-test="no-riders"]').text()).toContain('No verified riders');
       expect(w.find('[data-test="no-riders"]').text()).toContain('Ind. Riders');
     });
+
+    it('shows staff the pickup code only while the rider is collecting', async () => {
+      const w = await mountPage()
+      await w.find('[data-test="tab-deliveries"]').trigger('click')
+      expect(w.find('[data-test="pickup-code-so-3"]').text()).toContain('3999')
+      expect(w.find('[data-test="pickup-code-so-4"]').exists()).toBe(false)
+    })
 
     it('does not offer a rider for an order the supplier has not confirmed', async () => {
       const w = await mountPage();
