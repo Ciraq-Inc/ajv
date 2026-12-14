@@ -35,6 +35,7 @@ export const ADMIN_PAGE_FLOORS: Record<string, AdminPageFloor> = {
   '/admin/sms-usage': 'super_admin',
   '/admin/store-settings': 'admin',
   '/admin/useraccess': 'auditor',
+  '/admin/wholesale': 'order_processor',
 }
 
 export const canAccessAdminPage = (hasRole: (role: string) => boolean, path: string): boolean => {
