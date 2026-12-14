@@ -10,7 +10,7 @@
         <div class="min-w-0">
           <div class="font-semibold text-[15px] text-gray-900">{{ o.ref || o.id }} · {{ o.supplier_name }} to {{ o.buyer_name }}</div>
           <div class="text-[13px] text-gray-600">
-            {{ supplierOrderStatusLabel(o.status) }}· {{ plural(o.item_count, 'item') }}<template v-if="o.rider_name"> · Rider {{ o.rider_name }}</template>
+            {{ supplierOrderStatusLabel(o.status) }}· {{ plural(o.item_count, 'item') }}<template v-if="o.rider_name"> · Rider {{ o.rider_name }}</template><template v-if="o.pickup_code"> · <strong :data-test="`pickup-code-${o.id}`">Pickup code {{ o.pickup_code }}</strong></template>
           </div>
         </div>
         <div class="flex items-center gap-2">
