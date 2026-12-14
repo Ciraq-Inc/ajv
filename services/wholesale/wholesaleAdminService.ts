@@ -97,6 +97,7 @@ export interface WholesaleSupplierOrder {
   buyer_name: string;
   status: WholesaleSupplierOrderStatus;
   rider_name: string | null;
+  pickup_code?: string | null;
   driver_id: number | null;
   item_count: number;
   created_at: string;
