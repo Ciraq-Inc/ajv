@@ -311,10 +311,14 @@
           </div>
 
           <div class="form-actions">
+            <button type="button" @click="saveToRos" class="btn-secondary" :disabled="savingToRos">
+              {{ savingToRos ? 'Saving to ROS...' : 'Save to local ROS' }}
+            </button>
             <button @click="closeNewKeyModal" class="btn-primary">
               I've Copied the Key
             </button>
           </div>
+          <p v-if="rosMessage" role="status">{{ rosMessage }}</p>
         </div>
       </div>
     </div>
@@ -399,6 +403,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useAdminAccess } from '~/composables/useAdminAccess'
+import { saveApiKeyToLocalRos } from '~/services/localRos'
 import { PlusIcon, TrashIcon, DocumentDuplicateIcon, CheckIcon, CheckCircleIcon, ClockIcon, KeyIcon, ExclamationTriangleIcon, XMarkIcon, ExclamationCircleIcon } from '@heroicons/vue/24/outline'
 
 interface Company {
@@ -449,6 +454,8 @@ const generating = ref<boolean>(false)
 const deleting = ref<boolean>(false)
 const showGenerateModal = ref<boolean>(false)
 const newGeneratedKey = ref<GeneratedKey | null>(null)
+const savingToRos = ref(false)
+const rosMessage = ref('')
 const deactivatingKey = ref<ApiKey | null>(null)
 const extendingKey = ref<ApiKey | null>(null)
 const extendDate = ref<string>('')
@@ -624,8 +631,24 @@ const closeGenerateModal = (): void => {
 }
 
 const closeNewKeyModal = (): void => {
+  if (savingToRos.value) return
   newGeneratedKey.value = null
+  rosMessage.value = ''
   void loadApiKeys()
+}
+
+const saveToRos = async (): Promise<void> => {
+  if (!newGeneratedKey.value || savingToRos.value) return
+  savingToRos.value = true
+  rosMessage.value = ''
+  try {
+    await saveApiKeyToLocalRos(newGeneratedKey.value.api_key)
+    rosMessage.value = 'API key saved to local ROS.'
+  } catch {
+    rosMessage.value = 'Could not save the key to local ROS. Check that ROS is running on this computer and allows requests from this page.'
+  } finally {
+    savingToRos.value = false
+  }
 }
 
 const resetForm = (): void => {

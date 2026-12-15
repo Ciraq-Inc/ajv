@@ -136,7 +136,7 @@
                   <option value="returned">Returned</option>
                   <option value="expired">Expired</option>
                 </select>
-                <button @click="updateStatus" class="header-status-override-apply" :disabled="!selectedStatus || loading" type="button">Apply</button>
+                <button @click="applyOverride" class="header-status-override-apply" :disabled="!selectedStatus || loading" type="button">Apply</button>
               </div>
             </div>
             <button @click="refreshSelectedRequestDetails()" class="btn-secondary btn-sm" :disabled="loading">
@@ -665,7 +665,7 @@
                               <option value="returned">Returned</option>
                               <option value="expired">Expired</option>
                             </select>
-                            <button @click="updateStatus" class="text-[10px] bg-indigo-50 text-indigo-700 hover:bg-indigo-100 shadow-sm px-2 py-1 rounded-lg font-bold transition-colors disabled:opacity-50 shrink-0" :disabled="!selectedStatus || loading">Apply</button>
+                            <button @click="applyOverride" class="text-[10px] bg-indigo-50 text-indigo-700 hover:bg-indigo-100 shadow-sm px-2 py-1 rounded-lg font-bold transition-colors disabled:opacity-50 shrink-0" :disabled="!selectedStatus || loading">Apply</button>
                           </div>
                         </div>
 
@@ -2045,7 +2045,7 @@
           <button
             type="button"
             class="btn-primary"
-            @click="submitResponseModal"
+            @click="submitResponseModal()"
             :disabled="responseModal.submitting || responseModal.refreshing || responseModal.items.filter(i => i.available).length === 0"
           >
             {{ responseModal.submitting ? 'Saving…' : responseModal.refreshing ? 'Checking prices…' : 'Submit Response' }}
@@ -4504,9 +4504,17 @@ const closeResponseModal = () => {
   responseModal.value.open = false
 }
 
-const submitResponseModal = async () => {
+// A price the server calls suspicious (PRICE_*) comes back as a 409; the admin confirms it and
+// only that item is re-sent, so the pharmacy contact and earlier items are not recorded twice.
+type ResponseResume = { contactDone?: boolean; done?: Set<number>; confirmItem?: number }
+const priceWarning = (e: unknown): string | null => {
+  const body = (e as { body?: { code?: string; message?: string } } | null)?.body
+  return body?.code?.startsWith('PRICE_') ? (body.message || errMsg(e)) : null
+}
+
+const submitResponseModal = async (resume: ResponseResume = {}) => {
   const modal = responseModal.value
-  if (!modal.pharmacy || !selectedRequest.value) return
+  if (!modal.pharmacy || !selectedRequest.value || modal.submitting) return
 
   const availableItems = modal.items.filter((i) => i.available)
   if (availableItems.length === 0) {
@@ -4522,13 +4530,17 @@ const submitResponseModal = async () => {
   modal.submitting = true
   try {
     const action = modal.mode === 'full' ? 'confirmed' : 'partial'
-    const ok = await recordPharmacyContactAction(modal.pharmacy, action, {
-      showSuccess: false,
-      note: modal.note
-    })
-    if (!ok) return
+    if (!resume.contactDone) {
+      const ok = await recordPharmacyContactAction(modal.pharmacy, action, {
+        showSuccess: false,
+        note: modal.note
+      })
+      if (!ok) return
+    }
 
+    const done = resume.done ?? new Set<number>()
     for (const item of availableItems) {
+      if (done.has(item.item_id)) continue
       const payload = {
         pharmacy_id: modal.pharmacy.pharmacy_id,
         allocated_quantity: item.available_quantity || item.requested_quantity,
@@ -4539,9 +4551,22 @@ const submitResponseModal = async () => {
         // Persist the matched pharmacy product's real name, same reason as
         // selectCoverageMatch — otherwise the item keeps showing the
         // customer's free-text request forever.
-        product_name: item.allocation_type !== 'substitute' ? (item.matched_stock_name || undefined) : undefined
+        product_name: item.allocation_type !== 'substitute' ? (item.matched_stock_name || undefined) : undefined,
+        ...(resume.confirmItem === item.item_id ? { confirm_price: true } : {})
       }
-      await apiCall('POST', `/api/order-requests/admin/items/${item.item_id}/allocations`, payload)
+      try {
+        await apiCall('POST', `/api/order-requests/admin/items/${item.item_id}/allocations`, payload)
+      } catch (e) {
+        const warning = priceWarning(e)
+        if (!warning) throw e
+        ask({
+          title: 'Check this price',
+          message: `${warning} Record it anyway?`,
+          confirmText: 'Yes, record it',
+        }, () => submitResponseModal({ contactDone: true, done, confirmItem: item.item_id }))
+        return
+      }
+      done.add(item.item_id)
     }
 
     showMessage(
@@ -4683,9 +4708,13 @@ const doConfirmPaymentReceived = async (reference: string) => {
   }
 }
 
+// Set while a status change is on its way, so a second click on the same button is ignored.
+const statusChanging = ref(false)
+
 const updateStatus = async () => {
-  if (!selectedRequest.value || !selectedStatus.value) return
+  if (!selectedRequest.value || !selectedStatus.value || statusChanging.value) return
   if (selectedStatus.value === 'paid') return confirmPaymentReceived()
+  statusChanging.value = true
   loading.value = true
   try {
     const newStatus = selectedStatus.value
@@ -4725,7 +4754,20 @@ const updateStatus = async () => {
     showMessage(errMsg(e) || 'Failed to update status', 'error')
   } finally {
     loading.value = false
+    statusChanging.value = false
   }
+}
+
+// The "Override status" Apply buttons skip the normal steps, so they ask before changing anything.
+const applyOverride = () => {
+  if (!selectedRequest.value || !selectedStatus.value) return
+  const target = selectedStatus.value
+  if (target === 'paid') return updateStatus()
+  ask({
+    title: `Force this request to ${target.replace(/_/g, ' ')}?`,
+    message: 'This skips the normal steps and the customer may be told.',
+    confirmText: 'Yes, force it',
+  }, updateStatus)
 }
 
 const applyNextStep = async (statusOverride?: string | null) => {

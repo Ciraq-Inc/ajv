@@ -204,6 +204,9 @@ describe('status override', () => {
     await wrapper.find('select.header-status-override-select').setValue(value)
     await wrapper.find('button.header-status-override-apply').trigger('click')
     await flushPromises()
+    // Forcing a status asks first; these tests are about what happens once the admin agrees.
+    await wrapper.find('[role="alertdialog"]').findAll('button').find((b) => /yes, force it/i.test(b.text()))!.trigger('click')
+    await flushPromises()
   }
 
   it('forces the chosen status, carrying the admin notes', async () => {
