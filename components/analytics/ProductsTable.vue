@@ -191,6 +191,7 @@ const props = defineProps<{
   autoload?: boolean;
   showPharmacySearch?: boolean;
   apiEndpoint?: string;
+  sort?: 'recent';
   /** Restrict to products currently marked down for clearance (qty > 0 in clearance_sales), across all companies. */
   clearanceOnly?: boolean;
 }>()
@@ -267,6 +268,8 @@ const loadProducts = async (): Promise<void> => {
       limit: String(pagination.value.limit),
       offset: String(pagination.value.offset)
     }
+
+    if (props.sort) params['sort'] = props.sort
 
     if (searchInput.value) {
       params['search'] = searchInput.value

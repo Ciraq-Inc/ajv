@@ -389,6 +389,8 @@ const fetchProductItems = async (): Promise<void> => {
       page: productPage.value,
       limit: PRODUCT_PAGE_SIZE,
       search: productSearch.value,
+      sortBy: 'synced_at',
+      order: 'desc',
     })
     if (response.success) {
       productItems.value = response.data ?? []

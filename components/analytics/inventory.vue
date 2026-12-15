@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="p-6 bg-gray-50 min-h-screen">
     <!-- Header -->
     <div class="mb-6 flex items-start justify-between">
@@ -246,6 +246,7 @@
           :showPharmacySearch="true"
           :autoload="false"
           :pageSize="50"
+          sort="recent"
         />
       </div>
 
@@ -738,4 +739,4 @@ onMounted(() => {
   // Data loading is triggered manually or by tab selection
 })
 </script>
-
+

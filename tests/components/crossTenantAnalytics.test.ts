@@ -147,6 +147,12 @@ describe('extended sync data', () => {
 })
 
 describe('purchase reports', () => {
+  it('requests purchase products ordered by the latest sync', async () => {
+    await open(PurchaseReports)
+    const call = net.seen.find((url) => url.startsWith('/api/reports/cross-tenant/raw-purchase-items/dataview?'))
+    expect(call).toContain('sort_by=synced_at')
+    expect(call).toContain('order=desc')
+  })
   it('loads the summary and the sample rows when it opens', async () => {
     await open(PurchaseReports)
     expect(net.seen).toContain('/api/reports/cross-tenant/purchase-items')
@@ -234,6 +240,12 @@ describe('inventory analytics', () => {
     expect(wrapper.text()).toContain('Yaw Chemist')
   })
 
+  it('asks the products table to show the most recently synced products first', async () => {
+    const wrapper = await open(Inventory)
+    await button(wrapper, 'All Products').trigger('click')
+    expect(wrapper.findComponent(ProductsTable).attributes('sort')).toBe('recent')
+  })
+
   it('shows the server message when it refuses', async () => {
     net.serve(() => ({ success: false, message: 'Analytics unavailable' }))
     const wrapper = await open(Inventory)
@@ -254,6 +266,11 @@ describe('products table', () => {
     expect(net.seen).toContain('/api/companies')
     expect(net.seen.some((u) => u.startsWith('/api/inventory-analytics/search-products?') && u.includes('limit=') && u.includes('offset=0'))).toBe(true)
     expect(wrapper.text()).toContain('Paracetamol 500mg')
+  })
+
+  it('passes the requested recent-sync ordering to the server', async () => {
+    await open(ProductsTable, { autoload: true, sort: 'recent' })
+    expect(net.seen.find((url) => url.startsWith('/api/inventory-analytics/search-products?'))).toContain('sort=recent')
   })
 
   it('searches on the endpoint the page names, with the clearance filter', async () => {
